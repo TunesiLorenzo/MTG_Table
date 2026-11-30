@@ -206,6 +206,10 @@
         return;
       }
       setStatus('');
+      // Opened on the table screen itself: it closes the picker.
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: 'mtg-seat-claimed', seat: seat }, window.location.origin);
+      }
       showPlay(result.name || player, result.deck || deckLabel);
     }).catch(function () {
       saving = false;

@@ -3306,6 +3306,14 @@ def join_page(seat):
     return render_template("join.html", seat=seat)
 
 
+@app.get("/join/<int:seat>/here")
+def join_on_table(seat):
+    """The table's own "Choose on this screen": the seat's join page with its
+    current key, the same as scanning the code."""
+    index = player_index(seat - 1)
+    return redirect(f"/join/{seat}?k={seat_key(index)}&table=1")
+
+
 @app.get("/api/lobby")
 def get_lobby():
     return jsonify({"ok": True, **lobby_payload()})

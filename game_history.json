@@ -421,6 +421,173 @@
       "duration_seconds": 6039,
       "starting_life": 40,
       "edited_at": "2026-11-11T00:54:57+01:00"
+    },
+    {
+      "id": "fc9d88f1cc362d752dd7461656be6316",
+      "date": "2026-11-17",
+      "created_at": "2026-11-17T22:06:55+01:00",
+      "outcome": "win",
+      "players": [
+        {
+          "name": "Milli",
+          "deck": "Lumra",
+          "rank": 1,
+          "stats": {
+            "turns": 5,
+            "play_seconds": 802,
+            "longest_turn_seconds": 375,
+            "damage_dealt": 0,
+            "commander_damage_dealt": 0,
+            "poison_dealt": 0,
+            "biggest_hit": 0,
+            "life_gained": 30,
+            "damage_taken": 5,
+            "eliminations": 0,
+            "lowest_life": 38
+          }
+        },
+        {
+          "name": "Curti",
+          "deck": "Leonardo",
+          "rank": 3,
+          "stats": {
+            "turns": 4,
+            "play_seconds": 339,
+            "longest_turn_seconds": 189,
+            "damage_dealt": 10,
+            "commander_damage_dealt": 9,
+            "poison_dealt": 0,
+            "biggest_hit": 6,
+            "life_gained": 1,
+            "damage_taken": 2,
+            "eliminations": 0,
+            "lowest_life": 38
+          }
+        },
+        {
+          "name": "Dani",
+          "deck": "Obeka",
+          "rank": 3,
+          "stats": {
+            "turns": 5,
+            "play_seconds": 174,
+            "longest_turn_seconds": 83,
+            "damage_dealt": 0,
+            "commander_damage_dealt": 0,
+            "poison_dealt": 0,
+            "biggest_hit": 0,
+            "life_gained": 0,
+            "damage_taken": 3,
+            "eliminations": 0,
+            "lowest_life": 37
+          }
+        },
+        {
+          "name": "Coach",
+          "deck": "Zndrsplt",
+          "rank": 3,
+          "stats": {
+            "turns": 5,
+            "play_seconds": 991,
+            "longest_turn_seconds": 623,
+            "damage_dealt": 0,
+            "commander_damage_dealt": 0,
+            "poison_dealt": 0,
+            "biggest_hit": 0,
+            "life_gained": 0,
+            "damage_taken": 6,
+            "eliminations": 0,
+            "lowest_life": 34
+          }
+        }
+      ],
+      "duration_seconds": 2306,
+      "starting_life": 40
+    },
+    {
+      "id": "f448a1b6172cfced95ef82ad1ff68588",
+      "date": "2026-11-18",
+      "created_at": "2026-11-18T00:19:28+01:00",
+      "outcome": "win",
+      "players": [
+        {
+          "name": "Milli",
+          "deck": "Lumra",
+          "rank": 1,
+          "stats": {
+            "turns": 9,
+            "play_seconds": 1729,
+            "longest_turn_seconds": 431,
+            "damage_dealt": 7,
+            "commander_damage_dealt": 7,
+            "poison_dealt": 0,
+            "biggest_hit": 7,
+            "life_gained": 0,
+            "damage_taken": 31,
+            "eliminations": 3,
+            "lowest_life": 9
+          }
+        },
+        {
+          "name": "Curti",
+          "deck": "Leonardo",
+          "rank": 3,
+          "stats": {
+            "turns": 8,
+            "play_seconds": 1925,
+            "longest_turn_seconds": 834,
+            "damage_dealt": 44,
+            "commander_damage_dealt": 22,
+            "poison_dealt": 0,
+            "biggest_hit": 26,
+            "life_gained": 34,
+            "damage_taken": 21,
+            "eliminations": 0,
+            "lowest_life": 19,
+            "eliminated_by": "Milli"
+          }
+        },
+        {
+          "name": "Dani",
+          "deck": "Obeka",
+          "rank": 3,
+          "stats": {
+            "turns": 8,
+            "play_seconds": 1815,
+            "longest_turn_seconds": 754,
+            "damage_dealt": 61,
+            "commander_damage_dealt": 4,
+            "poison_dealt": 0,
+            "biggest_hit": 6,
+            "life_gained": 33,
+            "damage_taken": 49,
+            "eliminations": 0,
+            "lowest_life": 19,
+            "eliminated_by": "Milli"
+          }
+        },
+        {
+          "name": "Coach",
+          "deck": "Zndrsplt",
+          "rank": 3,
+          "stats": {
+            "turns": 8,
+            "play_seconds": 1657,
+            "longest_turn_seconds": 653,
+            "damage_dealt": 0,
+            "commander_damage_dealt": 0,
+            "poison_dealt": 0,
+            "biggest_hit": 0,
+            "life_gained": 0,
+            "damage_taken": 38,
+            "eliminations": 0,
+            "lowest_life": 2,
+            "eliminated_by": "Milli"
+          }
+        }
+      ],
+      "duration_seconds": 7126,
+      "starting_life": 40
     }
   ],
   "historical_wins": [

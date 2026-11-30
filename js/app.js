@@ -1344,6 +1344,7 @@
         entranceName: seatEl.querySelector('.seat__entrance-name'),
         lobbyQr: seatEl.querySelector('.seat__entrance-qr'),
         seatQr: seatEl.querySelector('.seat__qr'),
+        seatPick: seatEl.querySelector('.seat__pick'),
         taxAsk: seatEl.querySelector('.seat__ask'),
         lobbySeat: seatEl.querySelector('.seat__entrance-seat'),
         number: seatEl.querySelector('.seat__number'),
@@ -1377,7 +1378,8 @@
       });
       view.entrance.addEventListener('click', function (event) {
         event.stopPropagation();
-        if (event.ctrlKey || event.metaKey) skipEntrance();
+        if (event.target.closest('.seat__entrance-pick')) openSeatPicker(index);
+        else if (event.ctrlKey || event.metaKey) skipEntrance();
         else revealEntrance(index);
       });
       if (view.taxAsk) {
@@ -1391,6 +1393,12 @@
         view.seatQr.addEventListener('click', function (event) {
           event.stopPropagation();
           closeSeatQr();
+        });
+      }
+      if (view.seatPick) {
+        view.seatPick.addEventListener('click', function (event) {
+          event.stopPropagation();
+          if (event.target.closest('.seat__pick-close')) closeSeatPicker();
         });
       }
       view.commander.addEventListener('click', function (event) {
@@ -7314,6 +7322,38 @@
     seatQr = null;
   }
 
+  /* "Choose on this screen", on a seat's New game cover: the page a phone gets
+     from the seat's code (/join/<seat>), over the seat itself, for a player
+     without a phone. It closes once the seat is claimed: the page says so at
+     once, and the lobby's own check catches it otherwise. */
+  var seatPicker = null;
+
+  function openSeatPicker(index) {
+    closeSeatQr();
+    closeSeatPicker();
+    var view = seatViews[index];
+    if (STATIC_SITE || !view || !view.seatPick) return;
+    view.seatPick.querySelector('.seat__pick-frame').src = '/join/' + (index + 1) + '/here';
+    view.seatPick.hidden = false;
+    seatPicker = index;
+  }
+
+  function closeSeatPicker() {
+    if (seatPicker === null) return;
+    var view = seatViews[seatPicker];
+    seatPicker = null;
+    if (!view || !view.seatPick) return;
+    view.seatPick.hidden = true;
+    view.seatPick.querySelector('.seat__pick-frame').src = 'about:blank';
+  }
+
+  window.addEventListener('message', function (event) {
+    if (event.origin !== window.location.origin || !event.data || event.data.type !== 'mtg-seat-claimed') return;
+    closeSeatPicker();
+    // Dress the seat now rather than on the lobby's next check.
+    startLobbyPolling();
+  });
+
   /* The screen remote's code, from the hub: a tablet that scans it gets this
      whole screen, live, and its taps come back as clicks (the server plays
      them as the PC's mouse, see screen_mirror.py). Tap outside to close. */
@@ -8038,6 +8078,8 @@
     view.entrance.setAttribute('aria-label', 'Reveal ' + seat.name + "'s player panel");
     var lobbyOpen = !STATIC_SITE && state.lobby && !lobbySeats[index];
     view.el.classList.toggle('is-lobby-open', lobbyOpen);
+    // Claimed from a phone meanwhile, or the lobby closed: the picker goes.
+    if (seatPicker === index && !lobbyOpen) closeSeatPicker();
     if (lobbyOpen) {
       view.entrance.setAttribute('aria-label', 'Seat ' + (index + 1) + ': scan the code to join');
       if (view.lobbySeat) view.lobbySeat.textContent = 'Seat ' + (index + 1);

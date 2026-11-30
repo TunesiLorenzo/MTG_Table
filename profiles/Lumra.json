@@ -13,6 +13,7 @@
   "commander_brightness": 70,
   "deck": "Lumra",
   "background_focus": "",
+  "background_zoom": 1.0,
   "background_image": "Backgrounds/Players/Lumra.png",
   "commander_image": "Backgrounds/Commander/Lumra.jpg",
   "second_commander_image": "",
@@ -20,7 +21,7 @@
     "effect": "quake",
     "focus": "36.4% 29.4%",
     "glow": "",
-    "area": "art"
+    "area": "card"
   },
   "second_commander_fx": {
     "effect": "foil",
@@ -70,5 +71,5 @@
       "effect_seconds": 2.0
     }
   },
-  "saved_at": "2026-11-08T16:33:28"
+  "saved_at": "2026-11-17T23:07:00"
 }

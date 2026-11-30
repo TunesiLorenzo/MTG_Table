@@ -241,6 +241,8 @@
             <img class="seat__entrance-qr" alt="">
             <span class="seat__entrance-seat"></span>
             <span class="seat__entrance-hint">Scan to choose your deck</span>
+            <!-- No phone at hand: the same choice on the table screen. -->
+            <span class="seat__entrance-pick" role="button">Choose on this screen</span>
           </span>
         </button>
         <header class="seat__header">
@@ -299,6 +301,12 @@
           <span class="seat__qr-seat"></span>
           <span class="seat__qr-hint">Scan to change player or deck</span>
           <span class="seat__qr-close">Tap to close</span>
+        </div>
+        <!-- After New game, "Choose on this screen": the phone's player and
+             deck picker for this seat, on the table and turned to its player. -->
+        <div class="seat__pick" hidden role="dialog" aria-label="Choose this seat's player and deck">
+          <iframe class="seat__pick-frame" title="Choose player and deck"></iframe>
+          <button class="seat__pick-close" type="button">Close</button>
         </div>
       </div>
       <button class="seat__rotate" title="Rotate this panel" aria-label="Rotate this panel">&#8635;</button>
