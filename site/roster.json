@@ -30,7 +30,8 @@
       "portrait": "Backgrounds/Players/VoltiBase/Milli.jfif",
       "decks": [
         "Raffine",
-        "Lumra"
+        "Lumra",
+        "Ur-Dragon"
       ]
     },
     "Dadda": {
@@ -223,7 +224,8 @@
         "Backgrounds/Commander/Zhulodok.jpg"
       ],
       "sound": "Lovecraft Growl.mp3",
-      "volume": 62
+      "volume": 62,
+      "discontinued": true
     },
     "Vaevictis": {
       "commander": "Vaevictis asmadi, the Dire",
@@ -391,6 +393,26 @@
           "effect": "clockwork",
           "focus": "59% 49.1%",
           "glow": "80.8% 25.1%",
+          "area": "art"
+        }
+      ]
+    },
+    "Ur-Dragon": {
+      "commander": "The Ur-Dragon",
+      "colors": "WUBRG",
+      "card_colors": "WUBRG",
+      "type_line": "Legendary Creature \u2014 Dragon Avatar",
+      "art": "Backgrounds/Players/UrDragon.png",
+      "art_focus": "39.5% 100%",
+      "cards": [
+        "Backgrounds/Commander/Ur-Dragon.webp"
+      ],
+      "sound": "UrDragon.mp3",
+      "card_fx": [
+        {
+          "effect": "roar",
+          "focus": "42.6% 51.2%",
+          "glow": "",
           "area": "art"
         }
       ]
