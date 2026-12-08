@@ -198,6 +198,10 @@
      was up when it began and its running net. Not saved — at worst a refresh
      mid-burst ends the burst early. */
   var statBatches = [null, null, null, null];
+  /* Damage is reversible independently from an ordinary life gain. Keeping
+     this separate means a correction never becomes healing in the recap or
+     its awards. Entries live only for this table session, like stat batches. */
+  var damageHistory = [[], [], [], []];
   var seatViews = [];
   var winnerCelebrationTimer = null;
   var boardRevealTimer = null;
@@ -1105,9 +1109,9 @@
       entranceMode: false,
       quietMode: false,
       entranceRevealed: [false, false, false, false],
-      // Local table only: after New game, seats are claimed from phones by
-      // the QR code on each cover (see the New game section). lobbyGame
-      // tells this game's codes from the last one's.
+      // Local table only: after New game, each seat is claimed from its own
+      // picker on the table (see the New game section). lobbyGame tells this
+      // game's seat keys from the last one's.
       lobby: false,
       lobbyGame: '',
       eliminationOrder: [],
@@ -1342,8 +1346,6 @@
         name: seatEl.querySelector('.seat__name'),
         entrance: seatEl.querySelector('.seat__entrance'),
         entranceName: seatEl.querySelector('.seat__entrance-name'),
-        lobbyQr: seatEl.querySelector('.seat__entrance-qr'),
-        seatQr: seatEl.querySelector('.seat__qr'),
         seatPick: seatEl.querySelector('.seat__pick'),
         taxAsk: seatEl.querySelector('.seat__ask'),
         lobbySeat: seatEl.querySelector('.seat__entrance-seat'),
@@ -1378,8 +1380,10 @@
       });
       view.entrance.addEventListener('click', function (event) {
         event.stopPropagation();
-        if (event.target.closest('.seat__entrance-pick')) openSeatPicker(index);
-        else if (event.ctrlKey || event.metaKey) skipEntrance();
+        if (event.ctrlKey || event.metaKey) skipEntrance();
+        // New game: until every seat is taken, a tap on a cover opens that
+        // seat's picker, to choose, or to change a choice already made.
+        else if (!STATIC_SITE && state.lobby && !lobbyReady()) openSeatPicker(index);
         else revealEntrance(index);
       });
       if (view.taxAsk) {
@@ -1387,12 +1391,6 @@
           event.stopPropagation();
           var button = event.target.closest('[data-tax-answer]');
           if (button) answerTaxRaise(index, null, button.dataset.taxAnswer === 'yes');
-        });
-      }
-      if (view.seatQr) {
-        view.seatQr.addEventListener('click', function (event) {
-          event.stopPropagation();
-          closeSeatQr();
         });
       }
       if (view.seatPick) {
@@ -1436,6 +1434,10 @@
           declareWinner(index);
           return;
         }
+        if (button.dataset.trayUndo) {
+          undoLastDamage(index);
+          return;
+        }
         if (button.dataset.trayClearImage) {
           clearSeatImage(index);
           return;
@@ -1465,9 +1467,9 @@
           openSeatSetup(index);
           return;
         }
-        if (button.dataset.trayQr) {
+        if (button.dataset.trayPick) {
           closeTrays();
-          openSeatQr(index);
+          openSeatPicker(index);
           return;
         }
         if (button.dataset.designation) {
@@ -1571,7 +1573,8 @@
       timer = window.setTimeout(function () {
         if (!holding) return;
         rippleButton(button);
-        var playerIsAlive = changeLife(seatIndex, amount);
+        var playerIsAlive = changeLife(seatIndex, amount,
+          amount < 0 ? { damage: true, dealer: state.currentPlayer } : null);
         if (!playerIsAlive) {
           stop();
           return;
@@ -1589,7 +1592,8 @@
       holding = true;
       button.setPointerCapture(event.pointerId);
       rippleButton(button);
-      var playerIsAlive = changeLife(seatIndex, amount);
+      var playerIsAlive = changeLife(seatIndex, amount,
+        amount < 0 ? { damage: true, dealer: state.currentPlayer } : null);
 
       // Elimination is also a hard stop in its own right. Relying only on the
       // confirmation dialog to call stop() left an eliminated seat's repeat
@@ -1899,13 +1903,21 @@
   /* Life changes arrive one press at a time. Each seat's run of presses is
      netted as it goes, so the statistics stay current without counting a
      correction twice. */
-  function recordLifeChange(seatIndex, amount) {
+  function recordLifeChange(seatIndex, amount, dealer) {
     var stats = state.stats;
-    if (stats.endedAt) return;
+    if (stats.endedAt) return null;
     // A life total moving means the game is under way.
     if (stats.waiting) startGameClock();
     var batch = statBatches[seatIndex];
-    if (!batch) batch = statBatches[seatIndex] = { net: 0, dealer: state.currentPlayer, timer: null };
+    // A new damage source starts its own burst, so commander damage is
+    // credited to its commander rather than whoever damaged this seat first.
+    if (batch && dealer !== undefined && batch.dealer !== dealer) {
+      closeStatBatch(seatIndex);
+      batch = null;
+    }
+    if (!batch) batch = statBatches[seatIndex] = {
+      net: 0, dealer: dealer === undefined ? state.currentPlayer : dealer, timer: null
+    };
     var before = batch.net;
     var after = before + amount;
     batch.net = after;
@@ -1919,6 +1931,7 @@
       closeStatBatch(seatIndex);
       saveState();
     }, STAT_BATCH_MS);
+    return batch;
   }
 
   function closeStatBatch(seatIndex) {
@@ -2331,8 +2344,11 @@
       '<dl class="game-recap__facts">' + facts.map(function (fact) {
         return '<div><dt>' + fact[0] + '</dt><dd>' + fact[1] + '</dd></div>';
       }).join('') + '</dl>' +
+      '<div class="game-recap__actions">' +
       '<button class="game-recap__continue" type="button" data-recap-continue="1">' +
       (recap.onContinue ? 'Register the game →' : 'Close') + '</button>' +
+      (recap.onContinue ? '<button class="game-recap__later" type="button" data-recap-later="1">Not now</button>' : '') +
+      '</div>' +
       '</div>' +
       '<div class="game-recap__body">' +
       (awards.length ? '<ol class="game-recap__awards">' + awards.map(function (entry, position) {
@@ -2395,7 +2411,12 @@
     var overlay = document.getElementById('game-recap');
     if (!overlay) return;
     overlay.addEventListener('click', function (event) {
-      if (!event.target.closest('[data-recap-continue]') || !gameRecap) return;
+      if (!gameRecap) return;
+      if (event.target.closest('[data-recap-later]')) {
+        hideGameRecap();
+        return;
+      }
+      if (!event.target.closest('[data-recap-continue]')) return;
       var next = gameRecap.onContinue;
       hideGameRecap();
       if (next) next();
@@ -2421,11 +2442,59 @@
     };
   }
 
-  function changeLife(seatIndex, amount) {
+  function rememberDamage(seatIndex, amount, dealer, batch, commanderSource) {
+    if (!batch || amount <= 0) return;
+    damageHistory[seatIndex].push({
+      amount: amount, dealer: dealer, batch: batch, commanderSource: commanderSource
+    });
+    updateTray(seatIndex);
+  }
+
+  function undoLastDamage(seatIndex) {
+    var history = damageHistory[seatIndex];
+    var action = history && history.pop();
+    if (!action) return;
+
+    var seat = state.seats[seatIndex];
+    var wasAlive = isAlive(seat);
+    if (action.commanderSource !== undefined) {
+      seat.commander[action.commanderSource] = Math.max(0,
+        seat.commander[action.commanderSource] - action.amount);
+    }
+
+    /* If the original tap is still in its statistics burst, feeding its
+       inverse through that burst preserves the existing biggest-hit logic.
+       Later corrections directly reverse damage totals instead of recording
+       a positive life change as healing. */
+    if (statBatches[seatIndex] === action.batch) {
+      changeLife(seatIndex, action.amount, { undoDamage: true });
+      return;
+    }
+
+    seat.life += action.amount;
+    var mine = state.stats.seats[seatIndex];
+    mine.damageTaken = Math.max(0, mine.damageTaken - action.amount);
+    if (action.dealer !== seatIndex) {
+      var dealer = state.stats.seats[action.dealer];
+      dealer.damageDealt = Math.max(0, dealer.damageDealt - action.amount);
+    }
+    playSound('click');
+    showDelta(seatViews[seatIndex], action.amount);
+    renderSeat(seatIndex);
+    updateTray(seatIndex);
+    updateGameOutcome(seatIndex, wasAlive);
+    saveState();
+  }
+
+  function changeLife(seatIndex, amount, options) {
     var seat = state.seats[seatIndex];
     var wasAlive = isAlive(seat);
     seat.life += amount;
-    recordLifeChange(seatIndex, amount);
+    var settings = options || {};
+    var batch = recordLifeChange(seatIndex, amount, settings.dealer);
+    if (settings.damage && amount < 0) {
+      rememberDamage(seatIndex, -amount, settings.dealer, batch, settings.commanderSource);
+    }
     playSound(amount > 0 ? 'heal' : 'thud');
     flashScreen(amount > 0 ? 'heal' : 'damage', seatIndex);
     flashLights(amount > 0 ? 'heal' : 'damage');
@@ -2634,12 +2703,17 @@
         seat.tax = Math.max(0, seat.tax + amount * TAX_STEP);
       }
     } else {
-      seat.commander[source] = Math.max(0, seat.commander[source] + amount);
-      // Commander damage is damage, so it lands like a hit.
-      if (amount > 0) {
-        sound = 'thud';
-        flashScreen('damage', seatIndex);
-        flashLights('damage');
+      var commanderBefore = seat.commander[source];
+      seat.commander[source] = Math.max(0, commanderBefore + amount);
+      var commanderApplied = seat.commander[source] - commanderBefore;
+      // Commander damage is ordinary combat damage as well: its life loss is
+      // attributed to the commander owner, and can be undone as one action.
+      if (commanderApplied > 0) {
+        changeLife(seatIndex, -commanderApplied, {
+          damage: true, dealer: source % 4, commanderSource: source
+        });
+        updateTray(seatIndex);
+        return;
       }
     }
     playSound(sound);
@@ -4772,11 +4846,15 @@
       '<div class="tray__head">' +
       '<input class="tray__color" type="color" data-tray-color="1" value="' + seatColor(seatIndex) + '"' +
       ' title="Seat colour — tap to change" aria-label="Seat colour">' +
+      '<div class="tray__identity">' +
       '<span class="tray__title">' + escapeHtml(state.seats[seatIndex].name) + '</span>' +
+      '<button class="tray__done tray__undo" type="button" data-tray-undo="1"' +
+      (damageHistory[seatIndex].length ? '' : ' disabled') + '>Undo last damage</button>' +
+      '</div>' +
       (STATIC_SITE ? '<button class="tray__btn tray__btn--wide tray__btn--setup" type="button" data-tray-setup="1"' +
         ' title="Choose who sits here and which deck they play">Player &amp; deck</button>'
-        : '<button class="tray__btn tray__btn--wide tray__btn--qr" type="button" data-tray-qr="1"' +
-          ' title="Show this seat\'s QR code, to scan again and change the player or deck">QR code</button>') +
+        : '<button class="tray__btn tray__btn--wide tray__btn--setup" type="button" data-tray-pick="1"' +
+          ' title="Change who sits here or which deck they play">Player &amp; deck</button>') +
       // Out of the way of play: this game's numbers, and the seat's settings.
       '<button class="tray__icon" type="button" data-tray-toggle="stats" aria-pressed="false"' +
       ' title="This game\'s statistics" aria-label="This game\'s statistics">' + TRAY_ICONS.stats + '</button>' +
@@ -5040,6 +5118,8 @@
     });
     var winner = view.tray.querySelector('[data-tray-winner]');
     if (winner) winner.hidden = isOut;
+    var undo = view.tray.querySelector('[data-tray-undo]');
+    if (undo) undo.disabled = !damageHistory[seatIndex].length;
 
     var seat = state.seats[seatIndex];
     var clear = view.tray.querySelector('[data-tray-clear-image]');
@@ -7185,13 +7265,13 @@
     saveState();
   }
 
-  /* --- New game: players join from their phones (local table only) ---
-     Every seat is cleared and covered with barren.png and a QR code for that
-     seat. A phone that scans it says who is playing and with what deck
-     (/join/<seat>, see web.py); the server dresses the seat and this page,
-     polling, swaps the code for the player's name plaque. Once every seat is
-     claimed, a tap on any plaque runs the usual entrance. The hosted tracker
-     keeps its own seat picker and never shows any of this. */
+  /* --- New game: players take their seats on the table screen (local table only) ---
+     Every seat is cleared and covered with barren.png. A tap on a cover opens
+     that seat's picker (openSeatPicker, below): who is playing and with what
+     deck (/join/<seat>, see web.py). The server dresses the seat and this
+     page, polling, swaps the cover for the player's name plaque. Once every
+     seat is claimed, a tap on any plaque runs the usual entrance. The hosted
+     tracker keeps its own seat picker and never shows any of this. */
   var LOBBY_POLL_MS = 1000;
   var lobbySeats = [false, false, false, false];
   var lobbyRevision = null;
@@ -7207,8 +7287,8 @@
   }
 
   function startNewGame() {
-    // The codes are about to change.
-    closeSeatQr();
+    // The seat keys are about to change.
+    closeSeatPicker();
     resetGame();
     lobbySeats = [false, false, false, false];
     lobbyRevision = null;
@@ -7281,67 +7361,33 @@
     });
   }
 
-  /* A seat's code on demand, from its tray: the player scans it again to
-     change who sits there or the deck, mid-game too. While it is up the
-     table checks every second, and it closes by itself once the seat has
-     been re-dressed, or after two minutes. */
-  var SEAT_QR_MS = 120000;
-  var seatQr = null;
-
-  function openSeatQr(index) {
-    closeSeatQr();
-    var view = seatViews[index];
-    if (STATIC_SITE || !view || !view.seatQr) return;
-    view.seatQr.querySelector('.seat__qr-code').src = '/api/lobby/qr/' + (index + 1) + '.svg?t=' + Date.now();
-    view.seatQr.querySelector('.seat__qr-seat').textContent = 'Seat ' + (index + 1);
-    view.seatQr.hidden = false;
-    var watch = {
-      index: index,
-      load: state.seats[index].tablePictures.preset_load,
-      until: Date.now() + SEAT_QR_MS,
-      timer: null
-    };
-    watch.timer = window.setInterval(function () {
-      if (seatQr !== watch) return;
-      if (Date.now() > watch.until) {
-        closeSeatQr();
-        return;
-      }
-      syncHouseLights().then(function () {
-        if (seatQr === watch && state.seats[index].tablePictures.preset_load !== watch.load) closeSeatQr();
-      });
-    }, 1000);
-    seatQr = watch;
-  }
-
-  function closeSeatQr() {
-    if (!seatQr) return;
-    window.clearInterval(seatQr.timer);
-    var view = seatViews[seatQr.index];
-    if (view && view.seatQr) view.seatQr.hidden = true;
-    seatQr = null;
-  }
-
-  /* "Choose on this screen", on a seat's New game cover: the page a phone gets
-     from the seat's code (/join/<seat>), over the seat itself, for a player
-     without a phone. It closes once the seat is claimed: the page says so at
-     once, and the lobby's own check catches it otherwise. */
-  var seatPicker = null;
+  /* A seat's player and deck picker, on the table screen over the seat itself
+     and turned to its player: from the seat's New game cover, or the tray's
+     "Player & deck" mid-game. It is the seat's join page (/join/<seat>/here,
+     see web.py), so the server dresses the seat with the deck's preset,
+     lights, sounds and art. It closes once the pick is saved: the page says
+     so at once, and during New game the lobby's own check catches it too.
+     Every seat has its own, so the whole table can choose at the same time. */
+  var seatPickers = [false, false, false, false];
 
   function openSeatPicker(index) {
-    closeSeatQr();
-    closeSeatPicker();
+    closeSeatPicker(index);
     var view = seatViews[index];
     if (STATIC_SITE || !view || !view.seatPick) return;
     view.seatPick.querySelector('.seat__pick-frame').src = '/join/' + (index + 1) + '/here';
     view.seatPick.hidden = false;
-    seatPicker = index;
+    seatPickers[index] = true;
   }
 
-  function closeSeatPicker() {
-    if (seatPicker === null) return;
-    var view = seatViews[seatPicker];
-    seatPicker = null;
+  /* One seat's picker, or every one when no seat is given. */
+  function closeSeatPicker(index) {
+    if (index === undefined) {
+      seatPickers.forEach(function (open, each) { closeSeatPicker(each); });
+      return;
+    }
+    if (!seatPickers[index]) return;
+    var view = seatViews[index];
+    seatPickers[index] = false;
     if (!view || !view.seatPick) return;
     view.seatPick.hidden = true;
     view.seatPick.querySelector('.seat__pick-frame').src = 'about:blank';
@@ -7349,9 +7395,12 @@
 
   window.addEventListener('message', function (event) {
     if (event.origin !== window.location.origin || !event.data || event.data.type !== 'mtg-seat-claimed') return;
-    closeSeatPicker();
-    // Dress the seat now rather than on the lobby's next check.
-    startLobbyPolling();
+    var seatIndex = Number(event.data.seat) - 1;
+    if (seatPickers[seatIndex]) closeSeatPicker(seatIndex);
+    // Dress the seat now rather than on the lobby's next check; mid-game
+    // there is no lobby, so the seat is fetched once.
+    if (state.lobby) startLobbyPolling();
+    else syncHouseLights();
   });
 
   /* The screen remote's code, from the hub: a tablet that scans it gets this
@@ -8078,18 +8127,9 @@
     view.entrance.setAttribute('aria-label', 'Reveal ' + seat.name + "'s player panel");
     var lobbyOpen = !STATIC_SITE && state.lobby && !lobbySeats[index];
     view.el.classList.toggle('is-lobby-open', lobbyOpen);
-    // Claimed from a phone meanwhile, or the lobby closed: the picker goes.
-    if (seatPicker === index && !lobbyOpen) closeSeatPicker();
     if (lobbyOpen) {
-      view.entrance.setAttribute('aria-label', 'Seat ' + (index + 1) + ': scan the code to join');
+      view.entrance.setAttribute('aria-label', 'Seat ' + (index + 1) + ': tap to choose player and deck');
       if (view.lobbySeat) view.lobbySeat.textContent = 'Seat ' + (index + 1);
-      // The code is only asked for once the server has made this game's keys.
-      var qr = state.lobbyGame ? '/api/lobby/qr/' + (index + 1) + '.svg?g=' + encodeURIComponent(state.lobbyGame) : '';
-      if (view.lobbyQr && view.lobbyQrSrc !== qr) {
-        view.lobbyQrSrc = qr;
-        if (qr) view.lobbyQr.src = qr;
-        else view.lobbyQr.removeAttribute('src');
-      }
     }
     view.el.style.setProperty('--accent', seatColor(index));
     view.el.style.setProperty('--background-brightness', displayBrightness[index].background / 100);
@@ -8403,7 +8443,7 @@
           { yes: 'Restart' }).then(function (yes) { if (yes) restartServer(); });
       }
       if (action === 'new-game' && !STATIC_SITE) {
-        gameConfirm('Start a new game?\n\nEvery seat is cleared and shows a QR code. Each player scans theirs to say who they are and pick their deck. When everyone is in, tap the table to start the introductions.',
+        gameConfirm('Start a new game?\n\nEvery seat is cleared. Each player taps their seat to say who they are and pick their deck. When everyone is in, tap the table to start the introductions.',
           { yes: 'New game', danger: true }).then(function (yes) {
           if (!yes) return;
           setHubOpen(false);
@@ -8614,7 +8654,8 @@
       var binding = KEY_MAP[event.key.toLowerCase()];
       if (binding) {
         event.preventDefault();
-        changeLife(binding[0], binding[1]);
+        changeLife(binding[0], binding[1],
+          binding[1] < 0 ? { damage: true, dealer: state.currentPlayer } : null);
       }
     });
   }
