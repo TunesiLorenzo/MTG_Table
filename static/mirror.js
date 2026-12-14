@@ -411,7 +411,7 @@
   });
 
   if (!key) {
-    showStatus('Scan the screen remote code on the table to open this page.');
+    showStatus('Open this page from the table remote link.');
   } else {
     nextFrame();
   }

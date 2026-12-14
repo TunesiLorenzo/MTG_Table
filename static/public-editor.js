@@ -192,6 +192,15 @@
       <p class="editor-hint">For decks not played yet. Played decks appear on their own; a new deck gets a page where its commander and art can be set.</p>`;
   }
 
+  /* Whose deck it is: anyone, whether or not they have a page here. */
+  function ownerField(value) {
+    const names = [...new Map([...Object.keys(source.players), ...stats.players.map((player) => player.name)]
+      .map((player) => [player.toLocaleLowerCase(), player])).values()].sort((left, right) => left.localeCompare(right));
+    return `<label class="editor-field"><span>Owner</span><input name="owner" list="editor-owner-names" maxlength="40" autocomplete="off" value="${escapeHtml(value)}" placeholder="Whose deck it is"></label>
+      <datalist id="editor-owner-names">${names.map((player) => `<option value="${escapeHtml(player)}">`).join("")}</datalist>
+      <p class="editor-hint">Whoever plays it, the deck is listed as its owner's. On another player's page it counts as borrowed.</p>`;
+  }
+
   /* Deck names are also the key on every saved game.  This control therefore
      uses its own explicit action instead of silently treating a roster save as
      a rename (which would strand the old results under their former name). */
@@ -220,6 +229,7 @@
     form.innerHTML = `<div class="section-heading"><div><span class="eyebrow">LOCAL EDITOR</span><h2>Edit ${escapeHtml(subject.name)}</h2></div><span class="muted">Saved to site/roster.json</span></div>
       ${group === "decks"
         ? `${deckRenameField(subject.name)}
+           ${ownerField(entry.owner || "")}
            <label class="editor-field"><span>Commander</span><input name="commander" maxlength="120" value="${escapeHtml(entry.commander || "")}" placeholder="Shown under the deck name"></label>
            ${colorField(entry.colors)}
            <p class="editor-hint">Left empty, the colours are looked up from the commander when you save.</p>
@@ -501,7 +511,7 @@
       event.preventDefault();
       const picked = (field) => [...form.querySelectorAll(`[data-picture="${field}"] select`)].map((select) => select.value).filter(Boolean);
       const edited = group === "decks"
-        ? { commander: form.elements.commander.value, colors: colorBoxes().filter((box) => box.checked).map((box) => box.value).join(""),
+        ? { commander: form.elements.commander.value, owner: form.elements.owner.value, colors: colorBoxes().filter((box) => box.checked).map((box) => box.value).join(""),
             /* Kept only while they still belong to the commander typed in; else the server looks them up again. */
             card_colors: form.dataset.cardColorsFor === form.elements.commander.value ? form.dataset.cardColors : "",
             type_line: form.dataset.cardColorsFor === form.elements.commander.value ? form.dataset.typeLine : "", theme: form.querySelector("[data-theme]").value, art: picked("art")[0] || "", art_focus: form.querySelector('[data-focus-for="art"]').dataset.focus, cards: picked("cards"), sound: form.querySelector("[data-sound]").value, volume: chosenVolume(), discontinued: form.querySelector("[data-discontinued]").checked }

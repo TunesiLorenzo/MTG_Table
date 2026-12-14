@@ -118,7 +118,7 @@ downloaded file and an inbox entry import the same way.
   ],
 
   "new_decks": [
-    { "name": "Ghave", "commander": "Ghave, Guru of Spores", "scryfall_id": "…",
+    { "name": "Ghave", "commander": "Ghave, Guru of Spores", "owner": "Dani", "scryfall_id": "…",
       "color_identity": ["W", "B", "G"],
       "art_url": "https://cards.scryfall.io/art_crop/…",
       "card_url": "https://cards.scryfall.io/normal/…",
@@ -132,7 +132,7 @@ downloaded file and an inbox entry import the same way.
 | `game` | **Exactly an entry of `game_history.json`**, so importing is a copy. `id` is made on the phone (32 hex) and kept on import, which is what stops a game being counted twice. | Strictly: id, date, outcome, four players with different names, ranks 1–4, someone first, a draw has a tie for first |
 | `table` | The tracker's final state: seats in seat order (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), everything on each panel, who went out and how. `deck_source` is `preset` (a configured deck) or `blank`. `commander_damage_taken` is per opponent, `[first commander, partner]`. `out_cause`: `life`, `commander`, `poison`, `removed`, `conceded` or `null`. `first_player` is whoever played the first counted turn (a turn under 5 seconds is a slipped pass and is not counted). | Must be an object |
 | `timeline` | Events in game time, `t` in seconds from the start, clock stops excluded. A `turn` event is written at the end of each counted turn: whose it was, how long it took (`seconds`), and everyone's life and poison in seat order. An `out` event names who went out, the cause, and who did it (`by`, `null` for a concession or going out on your own turn). Events in the same second can come in either order. | Must be a list |
-| `new_decks` | Blank decks set up from Scryfall during this game, so the import can add them to the roster. Configured decks are only named in `game`. | At most 8, each with a name |
+| `new_decks` | Blank decks set up from Scryfall during this game, so the import can add them to the roster. `owner` is whose deck it is, who need not have played it. Configured decks are only named in `game`. | At most 8, each with a name |
 
 Names inside `table` and `timeline` are player names as in `game.players`.
 

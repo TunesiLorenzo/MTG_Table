@@ -1,5 +1,6 @@
-/* A player's phone taking a seat at the table, from the QR code in that seat's
-   corner after New game (see web.py, NEW GAME: PLAYERS JOIN FROM THEIR PHONES).
+/* Taking a seat at the table: opened over the seat on the table screen, from
+   its New game cover or its tray (see web.py, NEW GAME: PLAYERS CHOOSE THEIR
+   SEATS), or on a phone from the table controls.
    Two steps, as the hosted tracker's seat picker: who you are, then what you
    play — your decks first, then the others, then retired ones, or a new deck
    with its commander found on Scryfall. */
@@ -58,6 +59,13 @@
   function catalogPlayer(name) {
     var wanted = String(name || '').toLowerCase();
     return details.catalog.players.filter(function (player) { return player.name.toLowerCase() === wanted; })[0] || null;
+  }
+
+  /* "Borgo's deck" for a deck that is someone else's, with its commander. */
+  function deckSub(deck, player) {
+    var borrowed = deck.owner && deck.owner.toLowerCase() !== player.toLowerCase();
+    var commander = deck.commander && nameKey(deck.commander) !== nameKey(deck.name) ? shortCommander(deck.commander) : '';
+    return [borrowed ? deck.owner + '’s deck' : '', commander].filter(Boolean).join(' · ');
   }
 
   function takenSeat(name) {
@@ -125,8 +133,7 @@
     var retired = details.catalog.decks.filter(function (deck) { return theirs.indexOf(deck) === -1 && deck.discontinued; });
     var deckTile = function (deck) {
       var selected = !pick.newDeck && nameKey(pick.deck) === nameKey(deck.name);
-      var sub = deck.commander && nameKey(deck.commander) !== nameKey(deck.name) ? shortCommander(deck.commander) : '';
-      return tile(' data-deck="' + escapeHtml(deck.name) + '"', deck.name, sub, deck.thumb, selected,
+      return tile(' data-deck="' + escapeHtml(deck.name) + '"', deck.name, deckSub(deck, playerName()), deck.thumb, selected,
         deck.discontinued ? 'is-retired' : '');
     };
     var group = function (title, tiles) {
@@ -139,6 +146,9 @@
       group('Retired', retired.map(deckTile).join('')) +
       group('', tile(' data-new-deck="1"', '+ New deck', 'Find its commander', '', pick.newDeck, 'join__tile--new'));
     $('join-new-deck').hidden = !pick.newDeck;
+    $('join-owner-names').innerHTML = details.catalog.players.map(function (player) {
+      return '<option value="' + escapeHtml(player.name) + '"></option>';
+    }).join('');
     $('join-results').innerHTML = results.map(function (card, index) {
       var selected = pick.card && pick.card.scryfall_id === card.scryfall_id;
       return '<button type="button" class="join__card' + (selected ? ' is-selected' : '') + '" data-card="' + index + '">' +
@@ -191,7 +201,7 @@
       var name = $('join-deck-name').value.replace(/\s+/g, ' ').trim() || shortCommander(commander);
       if (!name) { setStatus('Give the new deck a name.', true); return; }
       body.new_deck = {
-        name: name, commander: commander,
+        name: name, commander: commander, owner: $('join-deck-owner').value.trim(),
         art_url: pick.card ? pick.card.art_url : '', card_url: pick.card ? pick.card.card_url : ''
       };
       deckLabel = name;
@@ -528,7 +538,8 @@
       holder.innerHTML = list.map(function (card, slot) {
         var image = card.image ? ' style="background-image:url(&quot;' + escapeHtml(card.image) + '&quot;)"' : '';
         return '<div class="pcard-wrap">' +
-          '<button type="button" class="pcard" data-card-slot="' + slot + '" aria-label="' + escapeHtml(card.name) + '">' +
+          '<button type="button" class="pcard" data-card-slot="' + slot + '"' +
+          (list.length > 1 ? ' style="--commander-slot:\'' + (slot + 1) + '\'"' : '') + ' aria-label="' + escapeHtml(card.name) + '">' +
           '<span class="pcard__flipper"><span class="pcard__face pcard__face--back"></span>' +
           '<span class="pcard__face pcard__face--front"' + image + '>' +
           (card.image ? '' : '<span class="pcard__name">' + escapeHtml(card.name) + '</span>') + '</span></span></button>' +
@@ -646,6 +657,7 @@
     banner.classList.toggle('has-art', !!me.banner);
     $('play-banner-name').textContent = me.name;
     $('play-banner-deck').textContent = me.deck || '';
+    $('play-proxy').hidden = !me.proxy;
 
     $('play-life').textContent = String(me.life);
     var turn = $('play-turn');
@@ -876,6 +888,6 @@
       else show('player');
     })
     .catch(function () {
-      setStatus(onTable ? UNREACHABLE : 'The table cannot be reached. Join its Wi-Fi and scan the code again.', true);
+      setStatus(onTable ? UNREACHABLE : 'The table cannot be reached. Join its Wi-Fi and open this again.', true);
     });
 }());

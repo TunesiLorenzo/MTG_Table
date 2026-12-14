@@ -127,6 +127,13 @@ MOMENTS = [
                 _seconds("fanfare_gap", "Fanfare after the name's last word by", 0.0, -2.0, 5.0),
                 _percent("fanfare_volume", "Fanfare volume", 100),
                 _seconds("celebration_hold", "Winner screen stays for", 5.6, 1.0, 20.0)]},
+    # Not a light cue: how the tracker joins the split name and deck clips.
+    {"id": "announcer_join", "label": "Announcer: name + deck", "tab": "sound", "settings_only": True,
+     "hint": "A player with no recording of their own for the deck they are playing, such as a borrowed one, is "
+             "announced from two clips joined together: sound/Announcer/Players/Names/Borgo.mp3, then "
+             "sound/Announcer/Players/Decks/Lumra.mp3 (\"with Lumra\"). Used for the entrance, the winner and a draw. "
+             "A negative pause overlaps them.",
+     "fields": [_seconds("gap", "Pause between the name and the deck", 0.0, -0.5, 1.0)]},
     # Not a light cue: the announcer's line when a player is knocked out.
     {"id": "death_sound", "label": "Elimination", "tab": "sound", "settings_only": True,
      "hint": "A random line from sound/Announcer/Base/Death, then the player's own clip from "

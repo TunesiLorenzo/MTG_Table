@@ -35,6 +35,9 @@
                                placeholder="Start typing, then tap the card"></label>
         <div class="join__cards" id="join-results"></div>
         <label>Deck name<input type="text" id="join-deck-name" maxlength="80" autocomplete="off"></label>
+        <label>Deck owner<input type="text" id="join-deck-owner" maxlength="40" autocomplete="off"
+                                list="join-owner-names" placeholder="Leave empty if it is yours"></label>
+        <datalist id="join-owner-names"></datalist>
       </div>
     </section>
 
@@ -42,6 +45,7 @@
     <section class="join__step play" id="step-play" hidden>
       <!-- The seat as the table shows it: its wallpaper, name, deck and life. -->
       <div class="play__banner" id="play-banner">
+        <span class="proxy-stamp" id="play-proxy" hidden>Proxy player</span>
         <div class="play__banner-text">
           <strong id="play-banner-name"></strong>
           <span id="play-banner-deck"></span>

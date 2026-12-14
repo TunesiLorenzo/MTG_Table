@@ -167,6 +167,12 @@ ANNOUNCER_WINNER_FILE = "Winner.mp3"
 # the seat's name. Either folder can be empty; the other still plays.
 ANNOUNCER_DEATH_INTRO_DIR = ANNOUNCER_BASE_DIR / "Death"
 ANNOUNCER_DEATH_PLAYER_DIR = ANNOUNCER_PLAYER_DIR / "Death"
+# Split clips joined by the tracker for a player with no recording with their
+# deck: Names/Borgo.mp3, then Decks/Lumra.mp3 ("with Lumra").
+ANNOUNCER_NAME_DIR = ANNOUNCER_PLAYER_DIR / "Names"
+ANNOUNCER_DECK_DIR = ANNOUNCER_PLAYER_DIR / "Decks"
+# A seat's announcer_sound when it is to have none; blank is the split clips.
+NO_ANNOUNCER = "none"
 ANNOUNCER_EXTENSIONS = {".mp3", ".wav", ".ogg", ".m4a"}
 CROWD_SOUND_PATTERN = re.compile(r"^crowd_\d+\.wav$", re.IGNORECASE)
 # Recordings of a coin landing, for the coin toss. None are needed: without
@@ -789,6 +795,12 @@ def announcer_death_sounds():
             "players": list_sound_files(ANNOUNCER_DEATH_PLAYER_DIR)}
 
 
+def announcer_part_sounds():
+    """The split clips, matched by the tracker to a seat's player and deck."""
+    return {"names": list_sound_files(ANNOUNCER_NAME_DIR),
+            "decks": list_sound_files(ANNOUNCER_DECK_DIR)}
+
+
 def announcer_winner_sound():
     """The fixed victory lead-in, or blank when the recording is not there."""
     winner = ANNOUNCER_BASE_DIR / ANNOUNCER_WINNER_FILE
@@ -816,10 +828,11 @@ def list_coin_sounds():
 
 
 def validate_announcer_sound(value):
-    """Return a catalogued announcer filename, or blank for the silent choice."""
+    """Return a catalogued announcer filename, NO_ANNOUNCER for silence, or blank
+    for the split name and deck clips."""
     filename = str(value or "").strip()
-    if not filename:
-        return ""
+    if filename in ("", NO_ANNOUNCER):
+        return filename
     available = {item["file"] for item in list_announcer_sounds()}
     if filename not in available:
         raise ValueError("Choose an announcer sound from sound/Announcer/Players")
@@ -1113,9 +1126,11 @@ def fade_to_house_lights(seconds):
 
 
 def player_payload(index):
-    """One player as the pages see it: base color, light plan, derived targets."""
+    """One player as the pages see it: base color, light plan, derived targets,
+    and whose deck they are playing when the roster says."""
     player = table_state["players"][index]
-    return dict(player, targets=player_targets(player), preset_load=preset_loads[index])
+    return dict(player, targets=player_targets(player), preset_load=preset_loads[index],
+                deck_owner=str(roster_deck(player["deck"])[1].get("owner") or ""))
 
 
 def players_payload():
@@ -1494,6 +1509,7 @@ def plan_game_import(submissions, history, deck_known=lambda name: False):
                 named.add(name.casefold())
                 new_decks.append({"name": name, "game": entry["id"],
                                   "commander": re.sub(r"\s+", " ", str(deck.get("commander") or "")).strip()[:ROSTER_COMMANDER_MAX],
+                                  "owner": re.sub(r"\s+", " ", str(deck.get("owner") or "")).strip()[:GAME_NAME_MAX],
                                   "colors": "".join(c for c in deck.get("color_identity") or [] if isinstance(c, str))})
     for entry in entries:
         entry.pop("decks", None)
@@ -1569,7 +1585,8 @@ def apply_game_import(submissions, choose, add_decks=True):
             if deck["game"] not in picked_ids or roster_deck_known(deck["name"]):
                 continue
             try:
-                save_roster_entry("decks", deck["name"], {"commander": deck["commander"], "colors": deck["colors"]})
+                save_roster_entry("decks", deck["name"], {"commander": deck["commander"], "colors": deck["colors"],
+                                                          "owner": deck["owner"]})
                 result["decks"].append(deck["name"])
             except (OSError, ValueError) as error:
                 app.logger.warning("Could not add deck %s to the roster (%s)", deck["name"], error)
@@ -1842,6 +1859,17 @@ def roster_deck(name):
     return next(((key, entry) for key, entry in decks.items() if deck_key(key) == wanted), ("", {}))
 
 
+def clean_deck_owner(value):
+    """Whose deck it is, spelt as the roster spells that player, or "" when not
+    said. Anyone can own a deck: they need not be on the roster or have played."""
+    owner = re.sub(r"\s+", " ", str(value or "")).strip()
+    if not owner:
+        return ""
+    if len(owner) > GAME_NAME_MAX:
+        raise ValueError(f"Deck owner must be at most {GAME_NAME_MAX} characters")
+    return next((name for name in load_roster()["players"] if name.casefold() == owner.casefold()), owner)
+
+
 def short_commander_name(name):
     """A commander as the damage tracker labels it: "Arcades", not "Arcades, the Strategist"."""
     return name.split(",")[0].strip()[:GAME_NAME_MAX]
@@ -1890,6 +1918,8 @@ def roster_entry_from_payload(group, payload):
         if len(commander) > ROSTER_COMMANDER_MAX:
             raise ValueError(f"Commander must be at most {ROSTER_COMMANDER_MAX} characters")
         entry["commander"] = commander
+        # Whose deck it is, which need not be anyone who has played it.
+        entry["owner"] = clean_deck_owner(payload.get("owner"))
         entry["colors"] = clean_colors(payload.get("colors"))
         entry["card_colors"] = clean_colors(payload.get("card_colors"))
         # The commander's type line, as Scryfall prints it; an Eldrazi's
@@ -2496,10 +2526,11 @@ def sync_roster_card_fx():
 
 def save_roster_entry(group, name, payload):
     """Validate and store one roster entry, an empty one removing it. Returns the roster."""
-    if group == "decks" and "card_fx" not in payload:
-        # The /public editor does not edit the animations: keep the saved ones.
+    if group == "decks":
+        # The /public editor does not edit the animations: keep the saved ones,
+        # and the owner too when a save says nothing about it.
         saved = next((value for key, value in load_roster()["decks"].items() if key.casefold() == name.casefold()), {})
-        payload = {**payload, "card_fx": saved.get("card_fx") or []}
+        payload = {"card_fx": saved.get("card_fx") or [], "owner": saved.get("owner") or "", **payload}
     entry = roster_entry_from_payload(group, payload)
     # A deck saved with a commander gets what is missing from Scryfall: its
     # colours, and the card's own colours, which a new commander replaces. Out
@@ -2527,6 +2558,24 @@ def save_roster_entry(group, name, payload):
             roster[group].pop(key, None)
         write_json_file(ROSTER_FILE, roster)
     return roster
+
+
+@app.post("/api/decks/owner")
+def set_deck_owner():
+    """Say whose a roster deck is, or that nobody has said (an empty `owner`)."""
+    payload = request.get_json(force=True, silent=True) or {}
+    owner = clean_deck_owner(payload.get("owner"))
+    with roster_lock:
+        deck, _ = roster_deck(payload.get("deck"))
+        if not deck:
+            raise ValueError(f"The leaderboard has no deck called {payload.get('deck')}")
+        roster = load_roster()
+        if owner:
+            roster["decks"][deck]["owner"] = owner
+        else:
+            roster["decks"][deck].pop("owner", None)
+        write_json_file(ROSTER_FILE, roster)
+    return ok(f"{deck} belongs to {owner}" if owner else f"{deck} has no owner set")
 
 
 @app.post("/api/public/publish")
@@ -2600,6 +2649,7 @@ def status():
         "announcer_sounds": list_announcer_sounds(),
         "announcer_winner": announcer_winner_sound(),
         "announcer_death": announcer_death_sounds(),
+        "announcer_parts": announcer_part_sounds(),
         "crowd_sounds": list_crowd_sounds(),
         "coin_sounds": list_coin_sounds(),
         "commander_sounds": list_commander_sounds(),
@@ -2616,8 +2666,7 @@ def status():
 # PLAYER COLORS AND TURN ORDER
 # -----------------------------
 def shared_table_state():
-    """table_state for the pages, without the screen remote's code: that one
-    only goes out inside its QR picture."""
+    """table_state for the pages, without the screen remote's key."""
     return {key: value for key, value in table_state.items() if key != "mirror_key"}
 
 
@@ -2627,6 +2676,7 @@ def get_table_state():
                     "announcer_sounds": list_announcer_sounds(),
                     "announcer_winner": announcer_winner_sound(),
                     "announcer_death": announcer_death_sounds(),
+                    "announcer_parts": announcer_part_sounds(),
                     "crowd_sounds": list_crowd_sounds(),
                     "coin_sounds": list_coin_sounds(),
                     "commander_sounds": list_commander_sounds()})
@@ -2679,7 +2729,7 @@ def set_player_announcer(index):
         player["announcer_sound"] = sound
         save_table_state()
 
-    return ok(f"{player['name']} announcer: {sound or 'none'}",
+    return ok(f"{player['name']} announcer: {sound or 'name + deck clips'}",
               player=player_payload(index))
 
 
@@ -2932,6 +2982,10 @@ def load_player_profile(index):
         from_roster = deck_details_from_roster(deck, entry)
         missing = ("deck", "background_focus", *PLAYER_PICTURE_KEYS)
         saved = {**{key: from_roster[key] for key in missing if key not in saved}, **saved}
+    # The preset's recording calls the player it was saved for.
+    seated = table_state["players"][index]["name"]
+    if str(saved.get("name") or "").strip().casefold() != seated.casefold():
+        saved = {**saved, "announcer_sound": seat_announcer(seated, saved.get("deck") or name)}
 
     with state_lock:
         apply_saved_player(table_state["players"][index], saved, keep_name=True)
@@ -3011,7 +3065,9 @@ def add_player_deck_to_roster(index):
     The pictures and sound replace the deck's; what only the roster editor
     sets — its full commander name, colours, theme and the rest — is kept. A
     deck new to the roster takes its commander from the seat's commander names.
+    `owner` says whose deck it is, when that is not the player at the seat.
     """
+    payload = request.get_json(force=True, silent=True) or {}
     index = player_index(index)
     with state_lock:
         player = copy.deepcopy(table_state["players"][index])
@@ -3019,6 +3075,8 @@ def add_player_deck_to_roster(index):
     deck, entry = roster_deck(name)
     deck = deck or name
     entry = dict(entry)
+    if payload.get("owner"):
+        entry["owner"] = payload["owner"]
 
     if not entry.get("commander"):
         names = [player["commander_name"]] + ([player["second_commander_name"]] if player["two_commanders"] else [])
@@ -3036,10 +3094,11 @@ def add_player_deck_to_roster(index):
         entry["card_fx"] = player_card_fx(player)
     roster = save_roster_entry("decks", deck, entry)
 
-    # Listed on its player's page too, played yet or not.
+    # Listed on its player's page too, played yet or not. A deck with an owner
+    # is already on theirs, and playing it does not make it anyone else's.
     seat = player["name"]
     owner = next((key for key in roster["players"] if key.casefold() == seat.casefold()), "")
-    if owner:
+    if owner and not entry.get("owner"):
         decks = list(roster["players"][owner].get("decks") or [])
         if deck.casefold() not in {saved.casefold() for saved in decks}:
             roster = save_roster_entry("players", owner, {**roster["players"][owner], "decks": decks + [deck]})
@@ -3049,14 +3108,14 @@ def add_player_deck_to_roster(index):
 
 
 # -----------------------------
-# NEW GAME: PLAYERS JOIN FROM THEIR PHONES
+# NEW GAME: PLAYERS CHOOSE THEIR SEATS
 # -----------------------------
-# "New game" on the table blanks every seat and puts a QR code in each corner.
-# Scanning it opens /join/<seat> on that player's phone, where they say who
-# they are and what they play: the seat is dressed as that deck and the table
-# swaps the code for their name plaque. Each code carries a key that changes
-# with every new game, so a code photographed last week, or a guessed URL,
-# cannot take a seat in this one. The lights page seats players the same way.
+# "New game" on the table blanks every seat and puts a button on each. It opens
+# /join/<seat> over that seat, where its player says who they are and what they
+# play: the seat is dressed as that deck and the table swaps the button for
+# their name plaque. Each link carries a key that changes with every new game,
+# so an old link, or a guessed URL, cannot take a seat in this one. The
+# lights page seats players the same way.
 SEAT_NAME_MAX = 18
 THUMB_EDGE = 360
 SCRYFALL_PICTURE = re.compile(r"^https://cards\.scryfall\.io/[A-Za-z0-9_./-]+\.(?:jpg|jpeg|png)(?:\?\d+)?$")
@@ -3092,7 +3151,8 @@ def seat_catalog():
 
     Everyone on the roster or in a recorded game, each with the decks they
     play: the roster's list, then what they have played, then decks whose
-    preset was saved for them. See build_site.tracker_catalog.
+    preset was saved for them. A deck someone else owns is listed under its
+    owner instead. See build_site.tracker_catalog.
     """
     roster = load_roster()
     decks = roster["decks"]
@@ -3102,6 +3162,7 @@ def seat_catalog():
         cards = [card for card in entry.get("cards") or [] if isinstance(card, str)]
         deck_list.append({"name": name, "commander": str(entry.get("commander") or ""),
                           "discontinued": entry.get("discontinued") is True,
+                          "owner": str(entry.get("owner") or ""),
                           "thumb": picture_thumb(entry.get("art") or (cards[0] if cards else ""))})
 
     players = {}
@@ -3121,14 +3182,8 @@ def seat_catalog():
         if owner in players:
             players[owner]["decks"].append(deck)
 
-    by_key = {deck_key(name): name for name in decks}
     for player in players.values():
-        known = []
-        for deck in player["decks"]:
-            name = by_key.get(deck_key(deck))
-            if name and name not in known:
-                known.append(name)
-        player["decks"] = known
+        player["decks"] = build_site.player_decks(player["name"], player["decks"], decks)
     return {"players": sorted(players.values(), key=lambda player: player["name"].casefold()), "decks": deck_list}
 
 
@@ -3141,13 +3196,35 @@ def announcer_for(player, deck):
     return ""
 
 
+def seat_announcer(player, deck):
+    """This player's recording with this deck, or the deck's preset's when that was
+    saved for this player, or "" for the split clips: never someone else's."""
+    announcer = announcer_for(player, deck)
+    if announcer:
+        return announcer
+    decks = load_roster()["decks"]
+    name = next((name for name in decks if deck_key(name) == deck_key(deck)), "")
+    profile = build_site.deck_profiles(decks).get(name) or {}
+    if str(profile.get("name") or "").strip().casefold() != player.strip().casefold():
+        return ""
+    return known_or_blank(validate_announcer_sound, profile.get("announcer_sound"))
+
+
+def renamed_announcers(names):
+    """The announcer of each seat whose name in `names` (by seat index) is a
+    different player's: the recording it had calls the one who left."""
+    with state_lock:
+        seats = [(player["name"], player["deck"], player["announcer_sound"]) for player in table_state["players"]]
+    return {index: seat_announcer(name, seats[index][1]) for index, name in names.items()
+            if name.casefold() != seats[index][0].casefold() and seats[index][2] not in ("", NO_ANNOUNCER)}
+
+
 def dress_seat(index, player, deck_name):
     """Seat `player` at `index` with a leaderboard deck and return the deck's name.
 
     The deck's saved preset is loaded when it has one, lights included;
     otherwise the roster's pictures, commanders, sound and card animations.
-    The entrance announcement is this player's recording with this deck, or
-    the preset's when the preset was saved for this player, or none.
+    The entrance announcement is seat_announcer's.
     """
     global names_revision
     deck, entry = roster_deck(deck_name)
@@ -3155,9 +3232,7 @@ def dress_seat(index, player, deck_name):
         raise ValueError(f"The leaderboard has no deck called {deck_name}")
     details = deck_details_from_roster(deck, entry)
     profile = build_site.deck_profiles(load_roster()["decks"]).get(deck)
-    announcer = announcer_for(player, deck)
-    if not announcer and profile and str(profile.get("name") or "").strip().casefold() == player.casefold():
-        announcer = known_or_blank(validate_announcer_sound, profile.get("announcer_sound"))
+    announcer = seat_announcer(player, deck)
 
     with state_lock:
         target = table_state["players"][index]
@@ -3214,8 +3289,9 @@ def add_phone_deck(new_deck, player):
     """Put a deck made on a phone onto the roster, with its commander's art and
     card from Scryfall saved locally, and return its name.
 
-    It goes online with the next Publish, like any roster change. Without
-    Scryfall the deck is still made, without pictures.
+    It is `player`'s unless the phone named another owner. It goes online with
+    the next Publish, like any roster change. Without Scryfall the deck is
+    still made, without pictures.
     """
     name = clean_game_text(new_deck.get("name"), "Deck name", GAME_DECK_MAX)
     existing, _ = roster_deck(name)
@@ -3223,7 +3299,7 @@ def add_phone_deck(new_deck, player):
         raise ValueError(f"There is already a deck called {existing}. Pick it from the list")
     commander = clean_game_text(new_deck.get("commander"), "Commander", ROSTER_COMMANDER_MAX)
     stem = re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-")[:60] or "deck"
-    entry = {"commander": commander}
+    entry = {"commander": commander, "owner": clean_deck_owner(new_deck.get("owner") or player)}
     try:
         if new_deck.get("art_url"):
             entry["art"] = fetch_scryfall_picture(new_deck["art_url"], ROSTER_PICTURE_DIR / "Players", stem)
@@ -3231,28 +3307,22 @@ def add_phone_deck(new_deck, player):
             entry["cards"] = [fetch_scryfall_picture(new_deck["card_url"], ROSTER_PICTURE_DIR / "Commander", stem)]
     except (OSError, urllib.error.URLError) as error:
         app.logger.warning("Could not fetch %s's pictures from Scryfall (%s)", name, error)
-    roster = save_roster_entry("decks", name, entry)
-    # Listed on its player's page too, as "Put on public leaderboard" does.
-    owner = next((key for key in roster["players"] if key.casefold() == player.casefold()), "")
-    if owner:
-        decks = list(roster["players"][owner].get("decks") or [])
-        if name.casefold() not in {saved.casefold() for saved in decks}:
-            save_roster_entry("players", owner, {**roster["players"][owner], "decks": decks + [name]})
+    save_roster_entry("decks", name, entry)
     return name
 
 
 def joining_seat(seat, key):
-    """The seat index a phone's code is for, if it is still good: until the
-    next New game, so a player can scan again mid-game to change their pick."""
+    """The seat index a join link's key is for, if it is still good: until the
+    next New game, so a player can change their pick mid-game."""
     index = player_index(seat - 1)
     lobby = table_state["lobby"]
     if not lobby["keys"][index] or not secrets.compare_digest(str(key or ""), lobby["keys"][index]):
-        raise ValueError("This code is from an earlier game. Scan the one on the table again")
+        raise ValueError("This is from an earlier game. Close it and open the seat's picker again")
     return index
 
 
 def seat_key(index):
-    """This seat's code key, made now if no New game has made one."""
+    """This seat's join key, made now if no New game has made one."""
     with state_lock:
         lobby = table_state["lobby"]
         if not lobby["keys"][index]:
@@ -3266,13 +3336,6 @@ def seat_taken_by_other(index, other):
     anyone's once the game is under way."""
     lobby = table_state["lobby"]
     return other != index and (lobby["claimed"][other] or not lobby["active"])
-
-
-def join_url(index):
-    """The address in a seat's code: the PC's LAN address, which every phone can
-    reach, rather than rpgtable.local, which Android does not always resolve."""
-    port = request.host.rsplit(":", 1)[1] if ":" in request.host else "80"
-    return f"http://{mdns.active_lan_ip()}:{port}/join/{index + 1}?k={seat_key(index)}"
 
 
 @app.get("/thumb/<path:filename>")
@@ -3308,8 +3371,7 @@ def join_page(seat):
 
 @app.get("/join/<int:seat>/here")
 def join_on_table(seat):
-    """The table's own "Choose on this screen": the seat's join page with its
-    current key, the same as scanning the code."""
+    """The table's own picker for a seat: its join page with the current key."""
     index = player_index(seat - 1)
     return redirect(f"/join/{seat}?k={seat_key(index)}&table=1")
 
@@ -3322,7 +3384,7 @@ def get_lobby():
 @app.post("/api/lobby/start")
 def start_lobby():
     """A new game: every seat back to its default name with no deck, and a
-    fresh code for each. The seats keep their lights."""
+    fresh join key for each. The seats keep their lights."""
     global names_revision
     with state_lock:
         for index, player in enumerate(table_state["players"]):
@@ -3335,7 +3397,7 @@ def start_lobby():
         bump_lobby()
         names_revision += 1
         save_table_state()
-    return ok("Waiting for everyone to scan their code", lobby=lobby_payload(), players=players_payload())
+    return ok("Waiting for everyone to choose their deck", lobby=lobby_payload(), players=players_payload())
 
 
 @app.post("/api/lobby/end")
@@ -3345,17 +3407,6 @@ def end_lobby():
         bump_lobby()
         save_table_state()
     return ok("Seats closed", lobby=lobby_payload())
-
-
-@app.get("/api/lobby/qr/<int:seat>.svg")
-def lobby_qr(seat):
-    import segno
-
-    index = player_index(seat - 1)
-    buffer = io.BytesIO()
-    segno.make(join_url(index), error="m").save(buffer, kind="svg", scale=10, border=2,
-                                                 dark="#111", light="#fff", xmldecl=False)
-    return Response(buffer.getvalue(), mimetype="image/svg+xml", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/join/<int:seat>")
@@ -3377,7 +3428,7 @@ def join_details(seat):
 @app.post("/api/join/<int:seat>")
 def claim_seat(seat):
     """A phone takes its seat: `player` with a roster `deck`, or a `new_deck`
-    { name, commander, art_url, card_url } made there. A seat can be claimed
+    { name, commander, owner, art_url, card_url } made there. A seat can be claimed
     again, to change the pick, until the next New game."""
     payload = request.get_json(force=True, silent=True) or {}
     index = joining_seat(seat, payload.get("k"))
@@ -3540,11 +3591,10 @@ def remote_get_state(seat):
 # -----------------------------
 # SCREEN REMOTE: THE WHOLE TABLE ON A TABLET
 # -----------------------------
-# The hub's "Screen remote" QR opens /mirror on a tablet or phone: a live
+# /mirror, opened with the remote's key on a tablet or phone, is a live
 # picture of the table's browser window, where every tap is played back on
-# this PC as the mouse (see screen_mirror.py). Unlike the seat codes it lasts
-# from game to game, so a touch display by the table scans it once; "New code"
-# on the table retires it, and with it every device that scanned it.
+# this PC as the mouse (see screen_mirror.py). The key lasts from game to game;
+# POST /api/mirror/key/new retires it, and with it every device that has it.
 def mirror_key():
     with state_lock:
         if not table_state["mirror_key"]:
@@ -3555,7 +3605,7 @@ def mirror_key():
 
 def check_mirror_key(key):
     if not secrets.compare_digest(str(key or ""), mirror_key()):
-        abort(403, "This screen remote code has been replaced. Scan the one on the table again")
+        abort(403, "This screen remote link has been replaced")
     if not screen_mirror.AVAILABLE:
         abort(503, "The screen remote only works when the table runs on Windows")
 
@@ -3565,34 +3615,22 @@ def mirror_page():
     return render_template("mirror.html")
 
 
-@app.get("/api/mirror/qr.svg")
-def mirror_qr():
-    import segno
-
-    port = request.host.rsplit(":", 1)[1] if ":" in request.host else "80"
-    # /remote asks: table controls on the phone, or the screen mirror.
-    url = f"http://{mdns.active_lan_ip()}:{port}/remote?k={mirror_key()}"
-    buffer = io.BytesIO()
-    segno.make(url, error="m").save(buffer, kind="svg", scale=10, border=2, dark="#111", light="#fff", xmldecl=False)
-    return Response(buffer.getvalue(), mimetype="image/svg+xml", headers={"Cache-Control": "no-store"})
-
-
 @app.post("/api/mirror/key/new")
 def new_mirror_key():
     with state_lock:
         table_state["mirror_key"] = secrets.token_urlsafe(12)
         save_table_state()
-    return ok("New screen remote code: devices with the old one are locked out")
+    return ok("New screen remote key: devices with the old one are locked out")
 
 
 # -----------------------------
 # TABLE REMOTE: THE WHOLE TABLE FROM A PHONE
 # -----------------------------
-# The hub's remote code opens /remote, which asks how to drive the table:
+# /remote, opened with the same key, asks how to drive the table:
 # "Table controls" (/host), phone buttons for everything the hub does, or the
 # screen mirror (/mirror). Table controls ride the same relay as the seat
 # phones: actions queued here with seat -1, applied by the table page, and
-# the game's snapshot back by long poll. The code is the screen remote's.
+# the game's snapshot back by long poll. The key is the screen remote's.
 HOST_ACTIONS = {"turn_next", "turn_back", "first_player", "start_entrance", "skip_entrance", "entrance_mode",
                 "cover_again", "new_game", "reset", "draw", "coin", "daytime", "clock_stop", "clock_reset",
                 "turn_timer", "house_lights", "lights_follow", "resend_lights", "starting_life", "direction",
@@ -3601,7 +3639,7 @@ HOST_ACTIONS = {"turn_next", "turn_back", "first_player", "start_entrance", "ski
 
 def check_host_key(key):
     if not secrets.compare_digest(str(key or ""), mirror_key()):
-        abort(403, "This table remote code has been replaced. Scan the one on the table again")
+        abort(403, "This table remote link has been replaced")
 
 
 def host_action_from_payload(payload):
@@ -3749,10 +3787,14 @@ def set_player_names():
     if not isinstance(names, list):
         raise ValueError("names must be a list")
 
+    names = {index: name.strip()[:18] for index, name in enumerate(names[:PLAYER_COUNT])
+             if isinstance(name, str) and name.strip()}
+    announcers = renamed_announcers(names)
     with state_lock:
-        for index, name in enumerate(names[:PLAYER_COUNT]):
-            if isinstance(name, str) and name.strip():
-                table_state["players"][index]["name"] = name.strip()[:18]
+        for index, name in names.items():
+            table_state["players"][index]["name"] = name
+        for index, sound in announcers.items():
+            table_state["players"][index]["announcer_sound"] = sound
         save_table_state()
     return ok("Player names updated", players=players_payload())
 
@@ -3767,8 +3809,11 @@ def set_player_name(index):
     if not name:
         raise ValueError("Give the player a name")
 
+    announcers = renamed_announcers({index: name})
     with state_lock:
         table_state["players"][index]["name"] = name
+        if index in announcers:
+            table_state["players"][index]["announcer_sound"] = announcers[index]
         names_revision += 1
         save_table_state()
     return ok(f"Renamed to {name}", player=player_payload(index))

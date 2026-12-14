@@ -406,6 +406,7 @@ let deckCatalog = [];
 let seatCatalog = { players: [], decks: [] };
 let pictureCatalog = [];
 let announcerCatalog = [];
+let announcerParts = { names: [], decks: [] };
 let commanderSoundCatalog = [];
 let renderedPlayerKey = "";
 let renderedProfileKey = "";
@@ -497,10 +498,22 @@ function effectOptions(selected) {
 }
 
 function announcerOptions(selected) {
-  const none = `<option value=""${selected ? "" : " selected"}>No announcer</option>`;
-  return none + announcerCatalog.map((sound) => (
+  const fixed = `<option value=""${selected ? "" : " selected"}>Name + deck clips</option>
+    <option value="none"${selected === "none" ? " selected" : ""}>No announcer</option>`;
+  return fixed + announcerCatalog.map((sound) => (
     `<option value="${escapeHtml(sound.file)}"${sound.file === selected ? " selected" : ""}>${escapeHtml(sound.label)}</option>`
   )).join("");
+}
+
+// What "Name + deck clips" comes to for this seat, naming a clip that is
+// missing. Matched as the tracker does (announcerUrl in js/app.js).
+function announcerPartsLabel(player) {
+  const has = window.AnnouncerJoin.findClip;
+  if (!has(announcerParts.names, player.name)) return `Name + deck clips (silent: no name clip for ${player.name})`;
+  if (!has(announcerParts.decks, player.deck)) {
+    return `Name + deck clips (name only: no deck clip for ${player.deck || "this seat"})`;
+  }
+  return `Name + deck clips: ${player.name} with ${player.deck}`;
 }
 
 function commanderSoundOptions(selected) {
@@ -937,6 +950,12 @@ function buildPlanEditor() {
           <input type="text" maxlength="80" data-deck-name="${index}" list="deck-names"
             value="${escapeHtml(player.deck || "")}" placeholder="Deck name, as on the leaderboard">
         </label>
+        <label class="plan-announcer">
+          <span>Deck owner</span>
+          <input type="text" maxlength="40" data-deck-owner="${index}" list="owner-names"
+            value="${escapeHtml(deckOwnerFor(index))}" placeholder="Whose deck it is"
+            title="Whose deck this is, whoever plays it. It belongs to the deck, so it shows everywhere the deck does">
+        </label>
         ${pictureRowMarkup(index, "background_image", "Background")}
         ${framingRowMarkup(index)}
         ${pictureRowMarkup(index, "commander_image", player.two_commanders ? "Commander 1 card" : "Commander card")}
@@ -997,9 +1016,30 @@ function seatDeckLists(playerName) {
   };
 }
 
+function rosterDeckNamed(name) {
+  const wanted = presetKey(name);
+  return (wanted && seatCatalog.decks.find((deck) => presetKey(deck.name) === wanted)) || null;
+}
+
+/* Owners typed for decks the leaderboard does not have yet, by seat: { deck,
+   owner }. "Put on public leaderboard" sends them along. */
+const deckOwnerDrafts = {};
+
+/* Whose deck this seat is playing: the roster's word for it, or the draft. */
+function deckOwnerFor(index) {
+  const name = (players[index] || {}).deck;
+  const deck = rosterDeckNamed(name);
+  if (deck) return deck.owner || "";
+  const draft = deckOwnerDrafts[index];
+  return draft && draft.deck === presetKey(name) ? draft.owner : "";
+}
+
 function deckMenuMarkup(playerName) {
   const { who, theirs, others, retired } = seatDeckLists(playerName);
-  const option = (deck) => `<option value="deck:${escapeHtml(deck.name)}">${escapeHtml(deck.name)}</option>`;
+  const option = (deck) => {
+    const borrowed = deck.owner && deck.owner.toLowerCase() !== String(playerName || "").toLowerCase();
+    return `<option value="deck:${escapeHtml(deck.name)}">${escapeHtml(deck.name)}${borrowed ? ` (${escapeHtml(deck.owner)}’s)` : ""}</option>`;
+  };
   const group = (label, items) => (items ? `<optgroup label="${escapeHtml(label)}">${items}</optgroup>` : "");
   const presets = loosePresets().map((profile) =>
     `<option value="profile:${escapeHtml(profile.name)}">${escapeHtml(profile.name)}</option>`).join("");
@@ -1068,6 +1108,14 @@ function renderProfileMenus() {
     document.body.appendChild(names);
   }
   names.innerHTML = deckCatalog.map((deck) => `<option value="${escapeHtml(deck.name)}"></option>`).join("");
+
+  let owners = document.getElementById("owner-names");
+  if (!owners) {
+    owners = document.createElement("datalist");
+    owners.id = "owner-names";
+    document.body.appendChild(owners);
+  }
+  owners.innerHTML = seatCatalog.players.map((player) => `<option value="${escapeHtml(player.name)}"></option>`).join("");
 }
 
 function syncPresetMenus() {
@@ -1179,7 +1227,9 @@ function updatePlanEditor() {
     const article = document.querySelector(`[data-plan-player="${index}"]`);
     article.classList.toggle("is-current", index === currentPlayer);
 
-    setUnlessHeld(document.querySelector(`[data-announcer-sound="${index}"]`), player.announcer_sound || "");
+    const announcer = document.querySelector(`[data-announcer-sound="${index}"]`);
+    setUnlessHeld(announcer, player.announcer_sound || "");
+    if (announcer) announcer.options[0].textContent = announcerPartsLabel(player);
     setUnlessHeld(document.querySelector(`[data-commander-sound="${index}"]`), player.commander_sound || "");
     document.querySelector(`[data-two-commanders="${index}"]`).checked = !!player.two_commanders;
     document.querySelector(`[data-commander-name-label="${index}"]`).textContent =
@@ -1190,6 +1240,7 @@ function updatePlanEditor() {
     setUnlessHeld(document.querySelector(`[data-second-sound="${index}"]`), player.second_commander_sound || "");
     setUnlessHeld(document.querySelector(`[data-second-commander-name="${index}"]`), player.second_commander_name || "");
     setUnlessHeld(document.querySelector(`[data-deck-name="${index}"]`), player.deck || "");
+    setUnlessHeld(document.querySelector(`[data-deck-owner="${index}"]`), deckOwnerFor(index));
     ["background_image", "commander_image", "second_commander_image"].forEach((field) => {
       const key = `${index}:${field}`;
       const value = player[field] || "";
@@ -1336,6 +1387,57 @@ let momentSettings = {};
 let renderedMomentKey = "";
 let momentInteracting = false;
 
+// The name + deck tester: plays here what the table would, at the pause set
+// above it. Both join with js/announcer-join.js.
+const JOIN_TEST_MARKUP = `<div class="plan-profile">
+    <select id="join-test-name" aria-label="Name clip"></select>
+    <select id="join-test-deck" aria-label="Deck clip"></select>
+    <button class="secondary" type="button" id="join-test-play">Play</button>
+  </div>
+  <p class="moment-hint" id="join-test-status" role="status"></p>`;
+let joinTestKey = "";
+let joinTestAudio = null;
+
+function renderJoinTest() {
+  const name = $("#join-test-name");
+  const deck = $("#join-test-deck");
+  if (!name) return;
+  const key = JSON.stringify(announcerParts);
+  if (key === joinTestKey && name.options.length) return;
+  joinTestKey = key;
+  [[name, announcerParts.names, "Names"], [deck, announcerParts.decks, "Decks"]].forEach(([select, files, folder]) => {
+    const chosen = select.value;
+    select.innerHTML = files.map((file) => (
+      `<option value="${escapeHtml(file)}">${escapeHtml(file.replace(/\.[^.]+$/, ""))}</option>`
+    )).join("") || `<option value="">No clips in ${folder}</option>`;
+    if (files.includes(chosen)) select.value = chosen;
+  });
+  $("#join-test-play").disabled = !announcerParts.names.length || !announcerParts.decks.length;
+}
+
+async function playJoinTest() {
+  const status = $("#join-test-status");
+  // The slider itself: a pause just moved may not be saved yet.
+  const gap = +document.querySelector('[data-moment-number="announcer_join:gap"]').value;
+  if (joinTestAudio) joinTestAudio.pause();
+  status.textContent = "Joining…";
+  let url = "";
+  try {
+    const blob = await window.AnnouncerJoin.join(
+      `/sound/Announcer/Players/Names/${encodeURIComponent($("#join-test-name").value)}`,
+      `/sound/Announcer/Players/Decks/${encodeURIComponent($("#join-test-deck").value)}`, gap);
+    url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    joinTestAudio = audio;
+    audio.addEventListener("ended", () => { status.textContent = ""; URL.revokeObjectURL(url); });
+    await audio.play();
+    status.textContent = "Playing on this device";
+  } catch (error) {
+    if (url) URL.revokeObjectURL(url);
+    if (error.name !== "AbortError") status.textContent = `Could not play it: ${error.message}`;
+  }
+}
+
 function buildMomentEditor() {
   const key = JSON.stringify(momentCatalog.map((moment) => [moment.id, moment.fields.map((field) => field.key)]))
     + lightCatalog.map((light) => light.id).join(",");
@@ -1354,6 +1456,7 @@ function buildMomentEditor() {
       </div>
       <p class="moment-hint">${escapeHtml(moment.hint)}</p>
       ${moment.fields.map((field) => momentFieldMarkup(moment.id, field)).join("")}
+      ${moment.id === "announcer_join" ? JOIN_TEST_MARKUP : ""}
     </article>`).join("");
   $("#moment-grid").innerHTML = cards("moments");
   $("#sound-grid").innerHTML = cards("sound");
@@ -1494,6 +1597,7 @@ async function refreshStatus() {
       if (state.seat_catalog && Array.isArray(state.seat_catalog.players)) seatCatalog = state.seat_catalog;
       if (Array.isArray(state.pictures)) pictureCatalog = state.pictures;
       if (Array.isArray(state.announcer_sounds)) announcerCatalog = state.announcer_sounds;
+      if (state.announcer_parts) announcerParts = state.announcer_parts;
       if (Array.isArray(state.commander_sounds)) commanderSoundCatalog = state.commander_sounds;
       renderPlayers();
       renderTurnSettings(state);
@@ -1506,6 +1610,7 @@ async function refreshStatus() {
       momentCatalog = state.moments;
       momentSettings = state.moment_settings;
       buildMomentEditor();
+      renderJoinTest();
       updateMomentEditor();
     }
     const stripFixture = document.querySelector('[data-device="strip"]');
@@ -1608,6 +1713,10 @@ document.addEventListener("click", async (event) => {
     await postMoment(momentId, { enabled }, `Turning ${momentEnable.textContent.trim().toLowerCase()} ${enabled ? "on" : "off"}…`);
     return;
   }
+  if (event.target.closest("#join-test-play")) {
+    await playJoinTest();
+    return;
+  }
   const momentTest = event.target.closest("[data-moment-test]");
   if (momentTest) {
     await post(`/api/moments/${momentTest.dataset.momentTest}/test`, {}, "Playing it on the room…");
@@ -1653,7 +1762,8 @@ document.addEventListener("click", async (event) => {
       return;
     }
     if (window.confirm(`Give ${player.deck} a page on the public leaderboard with this background, commander card and sound? It goes online when you next press Publish on /public.`)) {
-      await post(`/api/players/${deckRoster.dataset.deckRoster}/deck/roster`, {}, `Adding ${player.deck} to the leaderboard…`);
+      await post(`/api/players/${deckRoster.dataset.deckRoster}/deck/roster`,
+        { owner: deckOwnerFor(+deckRoster.dataset.deckRoster) }, `Adding ${player.deck} to the leaderboard…`);
       renderedProfileKey = "";
     }
     return;
@@ -2001,6 +2111,23 @@ planGrid.addEventListener("change", async (event) => {
   if (deckName !== undefined) {
     if (players[deckName]) players[deckName].deck = event.target.value.trim();
     await post(`/api/players/${deckName}/deck`, { deck: event.target.value }, "Saving the deck name…");
+    return;
+  }
+  const deckOwner = event.target.dataset.deckOwner;
+  if (deckOwner !== undefined) {
+    const name = (players[deckOwner] || {}).deck;
+    const owner = event.target.value.replace(/\s+/g, " ").trim();
+    const deck = rosterDeckNamed(name);
+    if (deck) {
+      deck.owner = owner;
+      await post("/api/decks/owner", { deck: deck.name, owner }, "Saving the deck's owner…");
+    } else if (name) {
+      deckOwnerDrafts[deckOwner] = { deck: presetKey(name), owner };
+      setStatus(`${name} is not on the leaderboard yet. Its owner is saved when you put it there.`, "success");
+    } else {
+      event.target.value = "";
+      setStatus("Give the deck a name first.", "error");
+    }
     return;
   }
   const announcer = event.target.dataset.announcerSound;

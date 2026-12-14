@@ -65,6 +65,11 @@ class GameImportTests(unittest.TestCase):
         self.assertEqual(datetime.fromisoformat(entry['game']['created_at']),
                          datetime.fromisoformat('2026-11-08T23:40:55+01:00'))
 
+    def test_new_deck_keeps_its_owner(self):
+        decks = [{'name': 'Jace', 'commander': 'Jace', 'owner': '  Milli '}, {'name': 'Raffine'}]
+        plan = self.plan([submission(A, new_decks=decks)])
+        self.assertEqual([deck['owner'] for deck in plan['new_decks']], ['Milli', ''])
+
     def test_already_imported_is_filtered(self):
         history = [dict(game(A), created_at='2026-11-09T11:00:00+01:00')]
         self.assertEqual(self.statuses(self.plan([submission(A), submission(B, ranks=(2, 1, 3, 4))], history)),

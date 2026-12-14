@@ -128,7 +128,7 @@
             <button class="hub__action hub__action--reset" data-action="reset" type="button"
                     title="Every life total back to the start and the clock stopped at 0:00; the public tracker also starts a fresh player and deck selection">Reset game</button>
             <button class="hub__action hub__action--new-game" data-action="new-game" type="button" data-needs-server
-                    title="Clear every seat and show a QR code in each corner: players scan theirs to choose who they are and their deck">New game</button>
+                    title="Clear every seat: each player then taps theirs to choose who they are and their deck">New game</button>
           </div>
         </section>
 
@@ -189,8 +189,6 @@
           <h3 class="hub__section-title" id="hub-section-system">Display &amp; system</h3>
           <div class="hub__row">
             <button class="hub__action" data-action="fullscreen" type="button">Fullscreen</button>
-            <button class="hub__action" data-action="mirror-qr" type="button" data-needs-server
-                    title="A QR code for a phone or tablet: table controls as phone buttons, or this screen mirrored to drive by touch">Table remote</button>
           </div>
           <div class="hub__row">
             <a class="hub__action hub__action--lights" href="/lights" target="_blank" rel="noopener" data-needs-server>Light controls &rarr;</a>
@@ -207,18 +205,7 @@
     </div>
   </div>
 
-  <!-- The screen remote's code: a tablet that scans it shows this screen and
-       drives all of it by touch. It lasts from game to game until New code. -->
-  <dialog class="mirror-qr" id="mirror-qr" aria-label="Table remote code">
-    <img class="mirror-qr__code" id="mirror-qr-code" alt="">
-    <strong class="mirror-qr__title">Table remote</strong>
-    <span class="mirror-qr__hint">Scan with a phone or tablet, then choose: table controls as phone buttons, or this screen mirrored to control by touch.</span>
-    <span class="mirror-qr__actions">
-      <button type="button" class="mirror-qr__btn" data-mirror="new"
-              title="Make a fresh code: devices that scanned this one stop working">New code</button>
-      <button type="button" class="mirror-qr__btn mirror-qr__btn--close" data-mirror="close">Close</button>
-    </span>
-  </dialog>
+
 
   <template id="seat-template">
     <section class="seat" data-seat="">
@@ -227,6 +214,8 @@
         <!-- Shades the art where text sits, and carries the light sweep that
              marks the start of this player's turn. -->
         <div class="seat__fx" aria-hidden="true"></div>
+        <!-- Over the art while someone plays a deck that is not theirs. -->
+        <span class="proxy-stamp" aria-hidden="true">Proxy player</span>
         <button class="commander-card" type="button" aria-label="Reveal commander"
                 title="Click to reveal; drop an image here to choose the commander">
           <span class="commander-card__flipper">
@@ -337,12 +326,14 @@
     <div class="board-reveal__half board-reveal__half--top">
       <div class="board-reveal__card">
         <span class="board-reveal__art"></span>
+        <span class="proxy-stamp" aria-hidden="true">Proxy player</span>
         <span class="board-reveal__name"></span>
       </div>
     </div>
     <div class="board-reveal__half board-reveal__half--bottom">
       <div class="board-reveal__card">
         <span class="board-reveal__art"></span>
+        <span class="proxy-stamp" aria-hidden="true">Proxy player</span>
         <span class="board-reveal__name"></span>
       </div>
     </div>
@@ -355,6 +346,7 @@
         <div class="death-reveal__burn">
           <div class="board-reveal__card">
             <span class="board-reveal__art"></span>
+            <span class="proxy-stamp" aria-hidden="true">Proxy player</span>
             <span class="board-reveal__name"></span>
           </div>
           <div class="death-reveal__front">
@@ -369,6 +361,7 @@
         <div class="death-reveal__burn">
           <div class="board-reveal__card">
             <span class="board-reveal__art"></span>
+            <span class="proxy-stamp" aria-hidden="true">Proxy player</span>
             <span class="board-reveal__name"></span>
           </div>
           <div class="death-reveal__front">
@@ -462,6 +455,7 @@
   <section id="winner-takeover"class="winner-takeover" hidden aria-live="assertive" aria-label="Game winner">
     <div class="winner-takeover__background"></div>
     <div class="winner-takeover__shade"></div>
+    <span class="proxy-stamp" aria-hidden="true">Proxy player</span>
     <div id="winner-confetti" class="winner-confetti" aria-hidden="true"></div>
     <div class="winner-takeover__content">
       <span class="winner-takeover__label">WINNER</span>
@@ -538,6 +532,10 @@
         <label class="seat-setup__field">Commander <small>(optional, found on Scryfall for its art)</small>
           <input id="seat-setup-commander" type="search" maxlength="120" autocomplete="off" placeholder="Start typing a commander">
         </label>
+        <label class="seat-setup__field">Deck owner
+          <input id="seat-setup-deck-owner" maxlength="40" autocomplete="off" list="seat-setup-owner-names" placeholder="Leave empty if it is this player's">
+        </label>
+        <datalist id="seat-setup-owner-names"></datalist>
         <div class="seat-setup__results" id="seat-setup-results"></div>
       </div>
       <p class="seat-setup__status" id="seat-setup-status" role="status" aria-live="polite"></p>
@@ -563,6 +561,7 @@
   <!-- Emblem data first: app.js reads window.MTG_EMBLEMS as it builds a tray. -->
   <script src="js/emblems.js"></script>
   <script src="js/commander-fx.js"></script>
+  <script src="js/announcer-join.js"></script>
   <!-- Awards and records, shared with the leaderboard and the public site. -->
   <script src="js/game-stats.js"></script>
   <!-- Sends finished games to the Google Drive inbox (drive/inbox.gs). -->

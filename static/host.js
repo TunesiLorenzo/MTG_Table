@@ -42,7 +42,7 @@
         if (!result.ok) {
           stopped = true;
           $('host-main').hidden = true;
-          setStatus(result.message || 'This code does not work any more. Scan the one on the table again.', true);
+          setStatus(result.message || 'This link does not work any more.', true);
           return;
         }
         // A restarted server counts again from zero, so any other version is news.
@@ -105,7 +105,7 @@
       stageHtml = '<strong>' + t.joined + ' of ' + game.seats.length + ' players are in</strong>' +
         (t.lobbyReady
           ? '<span>Everyone is in.</span><button type="button" class="join__primary" data-host="start_entrance">Start the introductions</button>'
-          : '<span>Each player scans the code on their corner of the table.</span>') +
+          : '<span>Each player taps their corner of the table to choose their deck.</span>') +
         '<button type="button" class="play__link" data-host="skip_entrance">' + (t.lobbyReady ? 'Skip the introductions' : 'Start without waiting') + '</button>';
     } else if (t.entranceRunning) {
       stageHtml = '<strong>The introductions are running</strong>' +
@@ -137,7 +137,7 @@
     document.querySelector('[data-host="turn_back"]').disabled = busy || game.ended;
 
     $('host-game').innerHTML =
-      tile(' data-confirm="new_game"', '✚', 'New game', 'QR codes', false) +
+      tile(' data-confirm="new_game"', '✚', 'New game', 'Choose players', false) +
       tile(' data-confirm="reset"', '↺', 'Reset game', 'Same players', false) +
       tile(' data-confirm="draw"', '⚖', 'Declare draw', '', false) +
       tile(' data-host="first_player"', '🎲', 'First player', 'Random', false) +
@@ -300,7 +300,7 @@
   }
 
   var CONFIRMS = {
-    new_game: 'Start a new game? Every seat is cleared and shows a QR code for its player to scan.',
+    new_game: 'Start a new game? Every seat is cleared for its player to choose again.',
     reset: 'Reset the game? Life and counters go back to the start; every seat keeps its player and deck.',
     draw: 'End the game as a draw between everyone still in?',
     clock_reset: 'Reset the game clock to 0:00? Play times and turn counts go back to zero.'
@@ -347,7 +347,7 @@
   });
 
   if (!key) {
-    setStatus('Scan the table remote code on the table to open this page.', true);
+    setStatus('Open this page from the table remote link.', true);
   } else {
     poll();
   }

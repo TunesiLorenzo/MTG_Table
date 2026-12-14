@@ -137,6 +137,21 @@ Results are written immediately and atomically to `game_history.json`, and the
 shutdown button saves them again before the server stops. The file is tracked by
 Git, so committing after a game-night creates an additional versioned backup.
 
+**Whose deck it is.** Players borrow each other's decks, so a deck can name its
+**owner** apart from whoever plays it. Set it in the deck's editor on `/public`,
+in **Deck owner** under the deck on the lights page, or when making a new deck
+on a phone (left empty there, it is the player's own). It belongs to the deck,
+not to one game: results still count for whoever played. The seat pickers list
+a deck among its owner's decks and mark it *Borgo's deck* for everyone else;
+on the public site a player's page shows the decks they borrowed apart from
+their own. The owner does not have to be a player. A deck with no owner set
+shows under everyone who has played it, as before.
+
+While someone plays a deck whose owner is somebody else, its art carries a red
+**PROXY PLAYER** stamp: on their seat, on their entrance and elimination cards,
+on the win screen, and on their phone's banner. A deck with no owner is never
+stamped.
+
 ## Sending games to Google Drive
 
 The result window can also hand the whole game out, beside **Save result**:
@@ -225,7 +240,8 @@ repository:
 }
 ```
 
-Every field is optional. A player without a `background` gets the art of their
+Every field is optional. A deck's `"owner"` is whose deck it is, whoever plays
+it. A player without a `background` gets the art of their
 most played deck, and a player without a `portrait` gets their initial. A deck
 with `"discontinued": true` (the **Discontinued** box in its editor) is no
 longer played: it keeps its page, art, sound and results, and a crimson sash
@@ -441,6 +457,28 @@ selection follows immediately. Revealed panels remain visible after a refresh.
 Use **Cover players again** in the hub to re-arm every plaque; starting a new
 game also puts the covers back while entrance mode is enabled.
 
+### Player announcements
+
+A recording of one player with one deck goes in `sound/Announcer/Players` as
+`<Player>_<Deck>.mp3` (`Borgo_Jace.mp3`) and is used whenever that player plays
+that deck. For every other pairing, such as a borrowed deck, the tracker joins
+two split clips into one line:
+
+- `sound/Announcer/Players/Names/<Player>.mp3`: just the name ("BORGO!")
+- `sound/Announcer/Players/Decks/<Deck>.mp3`: the rest ("with LUMRA!")
+
+Files are named after the player and the deck as the leaderboard spells them,
+ignoring case, spaces, punctuation and a leading "The" (`UrDragon.mp3` for
+*Ur-Dragon*); a longer or shorter form works too (`Danielo.mp3` for *Dani*). They may
+be mp3, wav, ogg or m4a. Silence around a clip is skipped, the deck is brought
+to the name's loudness, and the name's echo rings on under "with". The pause
+between them is **Announcer: name + deck** on the lights page's **Sound &
+timing** tab, with a tester under it that plays any name with any deck. With no
+clip for the deck only the name is called; with none for
+the name the seat is silent. The joined line plays wherever a recording would:
+the entrance, the win and a draw. **Entrance sound** on the lights page shows
+what a seat will get, and can pick a recording or *No announcer* instead.
+
 ### Turn tracking
 
 The active player's quadrant is framed in their color: corner brackets lock on
@@ -637,9 +675,10 @@ change who sits there or what they play.
 
 ### Table remote
 
-**Table remote** in the hub's *Display & system* section shows a QR code. A
-phone or tablet that scans it opens `/remote`, which asks how to drive the
-table:
+Everything is done on the table screen, which no longer offers the remote. Its
+pages are still served to a phone or tablet that already has the remote's link
+(`/remote?k=…`, with the `mirror_key` in `table_config.json`). `/remote` asks
+how to drive the table:
 
 - **Table controls** (`/host`): phone buttons for everything the hub does
   (turns, new game, reset, draw, coin, day and night, entrance, clock, lights)
@@ -657,8 +696,8 @@ full screen.
 The server takes a picture of the browser window titled *MTG Commander Table*
 (the main screen if that tab is not showing) and plays the taps as the PC's
 mouse, so it works on Windows only and the cursor moves on the table screen.
-Unlike the seat codes, this one lasts from game to game; **New code** in the
-QR window retires it and every device that scanned it.
+The link lasts from game to game; a POST to `/api/mirror/key/new` retires it and
+every device that has it.
 
 ---
 

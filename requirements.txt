@@ -1,6 +1,5 @@
 bleak
 flask
 pillow
-segno
 tapo
 zeroconf

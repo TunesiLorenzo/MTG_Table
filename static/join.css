@@ -1,4 +1,4 @@
-/* The phone page a player opens from their seat's QR code. Dark, like the
+/* The seat's player and deck picker, and its controls on a phone. Dark, like the
    table, with the seat's own colour as the accent. */
 :root {
   --seat: #c8a35a;
@@ -371,6 +371,32 @@ html, body {
 }
 .play__banner-text span { color: #f3e9dc; text-shadow: 0 1px 3px #000; }
 
+/* Playing someone else's deck: the table's stamp (css/style.css). */
+.proxy-stamp {
+  position: absolute;
+  top: 16px;
+  left: 14px;
+  padding: .28em .6em .24em .7em;
+  color: #ff4242;
+  background: #1c060699;
+  border: .13em solid currentColor;
+  border-radius: .22em;
+  outline: .05em solid currentColor;
+  outline-offset: -.24em;
+  font-weight: 900;
+  letter-spacing: .1em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  font-size: 1.15rem;
+  text-shadow: 0 0 .5em #000a;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='150'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.35' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 6.9'/%3E%3C/filter%3E%3Crect width='300' height='150' filter='url(%23w)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='150'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.35' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 6.9'/%3E%3C/filter%3E%3Crect width='300' height='150' filter='url(%23w)'/%3E%3C/svg%3E");
+  rotate: -10deg;
+}
+.proxy-stamp[hidden] { display: none; }
+
 /* The seat's counter chips. */
 .play__ribbon { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
 .play__chipc {
@@ -478,6 +504,28 @@ html, body {
   -webkit-backface-visibility: hidden;
 }
 .pcard__face--back { background-image: url("/Backgrounds/Commander/mtgback.jpg"); }
+/* Which of two commanders a face-down card is. --commander-slot is only set
+   for decks with a pair; without it there is no badge. */
+.pcard__face--back { container-type: size; }
+.pcard__face--back::after {
+  content: var(--commander-slot, none);
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  display: grid;
+  place-items: center;
+  width: 24cqw;
+  height: 24cqw;
+  color: #f4e6c4;
+  background: #16100ce6;
+  border: max(1px, 1.5cqw) solid #c9a962;
+  border-radius: 50%;
+  font-size: 16cqw;
+  font-weight: 800;
+  line-height: 1;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+}
 .pcard__face--front { transform: rotateY(180deg); }
 .pcard__name { padding: 8px; color: var(--text); font-weight: 800; text-align: center; }
 .pcard__caption strong { display: block; font-size: 1.05rem; }

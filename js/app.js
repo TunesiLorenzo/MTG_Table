@@ -216,6 +216,10 @@
   /* Chosen on the lights page and saved with each player's light profile, so
      they arrive from the server rather than being known here. */
   var announcerSounds = ['', '', '', ''];
+  /* The split recordings ("BORGO!" and "with LUMRA!") a seat without a
+     recording of its own is announced from; see announcerUrl. */
+  var announcerParts = { names: [], decks: [] };
+  var announcerJoinSettings = { gap: 0 };
   var crowdSounds = [];
   var commanderSounds = ['', '', '', ''];
   /* Each seat's two commander animations ({effect, focus, glow, area}) and
@@ -500,9 +504,8 @@
     else start();
   }
 
-  function playAnnouncer(file, done, leadSeconds, leadDone, volume) {
-    playOneShot(file ? 'sound/Announcer/Players/' + encodeURIComponent(file) : '',
-      done, volume, leadSeconds, leadDone);
+  function playAnnouncer(seatIndex, done, leadSeconds, leadDone, volume) {
+    playOneShot(announcerUrl(seatIndex), done, volume, leadSeconds, leadDone);
   }
 
   function playBaseAnnouncer(file, done) {
@@ -625,22 +628,16 @@
      cannot be fetched or decoded; callers then fall back to the clip's ends. */
   var CLIP_BLOCK_SECONDS = 0.05;
   var clipProfiles = {};
+  var decodeClip = window.AnnouncerJoin.decodeClip;
+  var measureClip = window.AnnouncerJoin.measureClip;
+  var clipLoudness = window.AnnouncerJoin.clipLoudness;
 
   function clipProfile(url) {
     if (!url) return Promise.resolve(null);
     if (clipProfiles[url]) return clipProfiles[url];
-    var Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    if (!Offline || !window.fetch) return Promise.resolve(null);
-    var profile = window.fetch(url).then(function (response) {
-      if (!response.ok) throw new Error('missing');
-      return response.arrayBuffer();
-    }).then(function (data) {
-      // An offline context decodes without the gesture a live one waits for.
-      return new Promise(function (resolve, reject) {
-        var decoding = new Offline(1, 1, 44100).decodeAudioData(data, resolve, reject);
-        if (decoding && decoding.then) decoding.then(resolve, reject);
-      });
-    }).then(measureClip).catch(function () {
+    var profile = decodeClip(url).then(function (buffer) {
+      return measureClip(buffer, CLIP_BLOCK_SECONDS);
+    }).catch(function () {
       delete clipProfiles[url];
       return null;
     });
@@ -648,55 +645,45 @@
     return profile;
   }
 
-  function measureClip(buffer) {
-    var size = Math.max(1, Math.round(buffer.sampleRate * CLIP_BLOCK_SECONDS));
-    var channels = [];
-    for (var c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
-    var count = Math.ceil(buffer.length / size);
-    var blocks = new Float32Array(count);
-    var peak = 0;
-    for (var b = 0; b < count; b++) {
-      var from = b * size;
-      var to = Math.min(buffer.length, from + size);
-      var sum = 0;
-      channels.forEach(function (data) {
-        for (var i = from; i < to; i++) sum += data[i] * data[i];
-      });
-      blocks[b] = Math.sqrt(sum / Math.max(1, (to - from) * channels.length));
-      if (blocks[b] > peak) peak = blocks[b];
-    }
-    // Audible means within ~26 dB of the clip's loudest moment, so a breath
-    // or a reverb tail after the last word counts as the silence after it.
-    var floor = Math.max(0.002, peak * 0.05);
-    var first = -1;
-    var last = -1;
-    for (var k = 0; k < count; k++) {
-      if (blocks[k] < floor) continue;
-      if (first < 0) first = k;
-      last = k;
-    }
-    return {
-      duration: buffer.duration,
-      start: first < 0 ? 0 : first * CLIP_BLOCK_SECONDS,
-      end: last < 0 ? buffer.duration : Math.min(buffer.duration, (last + 1) * CLIP_BLOCK_SECONDS),
-      floor: floor,
-      blocks: blocks
-    };
+  /* --- Name + deck, joined ---
+     A recording says one player with one deck ("BORGO, with LUMRA!"), so a
+     borrowed deck has none. Such a seat is announced from two split clips:
+     sound/Announcer/Players/Names/<player> and sound/Announcer/Players/Decks/<deck>, matched
+     to whoever sits there with whatever they play, like the elimination
+     clips. They are joined into one recording ahead of time, so the
+     entrance, the winner and the draw play and measure it as any other. The
+     joining itself is js/announcer-join.js. */
+  var NO_ANNOUNCER = 'none';
+  var joinedClips = {};
+
+  /* What announces a seat: its own recording, else its two clips joined,
+     else (no clip for the deck, or the join not ready) the name alone. */
+  function announcerUrl(seatIndex) {
+    var file = announcerSounds[seatIndex];
+    if (file === NO_ANNOUNCER) return '';
+    if (file) return 'sound/Announcer/Players/' + encodeURIComponent(file);
+    var seat = state.seats[seatIndex];
+    var name = window.AnnouncerJoin.findClip(announcerParts.names, seat.name);
+    var deck = window.AnnouncerJoin.findClip(announcerParts.decks, seat.deck);
+    if (!name) return '';
+    var nameUrl = 'sound/Announcer/Players/Names/' + encodeURIComponent(name);
+    if (!deck) return nameUrl;
+    return joinedClipUrl(nameUrl, 'sound/Announcer/Players/Decks/' + encodeURIComponent(deck)) || nameUrl;
   }
 
-  /* The clip's loudness (RMS of its audible blocks) between two points of its
-     own timeline; 0 when nothing in that stretch is audible. */
-  function clipLoudness(profile, fromSeconds, toSeconds) {
-    var first = Math.max(0, Math.floor(fromSeconds / CLIP_BLOCK_SECONDS));
-    var last = Math.min(profile.blocks.length, Math.ceil(toSeconds / CLIP_BLOCK_SECONDS));
-    var sum = 0;
-    var counted = 0;
-    for (var b = first; b < last; b++) {
-      if (profile.blocks[b] < profile.floor) continue;
-      sum += profile.blocks[b] * profile.blocks[b];
-      counted++;
-    }
-    return counted ? Math.sqrt(sum / counted) : 0;
+  /* The joined recording's address, or '' while it is still being made. */
+  function joinedClipUrl(nameUrl, deckUrl) {
+    var gap = announcerJoinSettings.gap;
+    var key = [nameUrl, deckUrl, gap].join('|');
+    if (typeof joinedClips[key] === 'string') return joinedClips[key];
+    joinedClips[key] = '';
+    window.AnnouncerJoin.join(nameUrl, deckUrl, gap).then(function (blob) {
+      joinedClips[key] = window.URL.createObjectURL(blob);
+    }).catch(function () {
+      // Tried again at the next status poll.
+      delete joinedClips[key];
+    });
+    return '';
   }
 
   function playEntranceLayer(url, loop, done, volume, leadSeconds, leadDone) {
@@ -732,9 +719,8 @@
      comes from the lights page's Sound & timing tab. */
   function announceWinner(winnerIndex, midDone, done) {
     cancelWinnerAnnouncement();
-    var voice = announcerSounds[winnerIndex] || '';
+    var voiceUrl = announcerUrl(winnerIndex);
     var commander = commanderSounds[winnerIndex] || '';
-    var voiceUrl = voice ? 'sound/Announcer/Players/' + encodeURIComponent(voice) : '';
     var commanderUrl = commander ? 'sound/Commander/' + encodeURIComponent(commander) : '';
     var timing = winnerSoundSettings;
     var profiles = { voice: null, commander: null };
@@ -792,9 +778,10 @@
       // the last word, less the gap. Past the end, the rest is waited out.
       var tail = profiles.voice ? Math.max(0, profiles.voice.duration - profiles.voice.end) : 0;
       var lead = tail - timing.fanfare_gap;
-      playAnnouncer(voice, null, Math.max(0, lead), guarded(function () {
+      // The very clip measured above: a join finished since is another one.
+      playOneShot(voiceUrl, null, timing.announcer_volume / 100, Math.max(0, lead), guarded(function () {
         afterName(-lead);
-      }), timing.announcer_volume / 100);
+      }));
     }
 
     // A layer rather than the announcer voice, so the name starting over it
@@ -805,10 +792,10 @@
       if (midDone) midDone();
       if (commander) {
         commanderAudio = playLayeredAudio(winnerLayeredAudio, commanderUrl, false,
-          voice ? null : guarded(function () { afterName(timing.fanfare_gap); }),
+          voiceUrl ? null : guarded(function () { afterName(timing.fanfare_gap); }),
           timing.commander_volume / 100);
       }
-      if (voice) {
+      if (voiceUrl) {
         announcerTimer = window.setTimeout(guarded(announceName), timing.announce_delay * 1000);
       } else if (!commander) {
         afterName(timing.fanfare_gap);
@@ -861,18 +848,8 @@
   var deathLayeredAudio = [];
   var lastDeathIntro = '';
 
-  function soundKey(name) {
-    return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  }
-
   function deathClipFor(seat) {
-    var key = soundKey(seat && seat.name);
-    if (!key) return '';
-    for (var index = 0; index < deathSounds.players.length; index++) {
-      var file = deathSounds.players[index];
-      if (soundKey(file.replace(/\.[^.]+$/, '')) === key) return file;
-    }
-    return '';
+    return window.AnnouncerJoin.findClip(deathSounds.players, seat && seat.name);
   }
 
   /* At random, but never the same line twice in a row. */
@@ -922,6 +899,7 @@
     overlay.querySelectorAll('.board-reveal__name').forEach(function (name) {
       name.textContent = seat.name;
     });
+    overlay.classList.toggle('is-proxy', isProxyPlayer(seat));
     overlay.hidden = false;
     overlay.classList.remove('is-active', 'is-burning');
     void overlay.offsetWidth;
@@ -1167,9 +1145,11 @@
           commanderRevealed: false,
           // The deck preset loaded on the lights page, for the result window.
           deck: '',
+          // Whose deck that is, or '' when nobody has said (see isProxyPlayer).
+          deckOwner: '',
           // Phone tracker only: who sits here and their deck, picked in the
           // Player & deck window. { player, deck, custom, at }: `custom` is a
-          // new deck { name, commander, scryfall_id, color_identity, art_url,
+          // new deck { name, commander, owner, scryfall_id, color_identity, art_url,
           // card_url } instead of one from the catalogue; `at` changes on
           // every pick, so the seat is dressed again even as the same deck.
           pick: null,
@@ -1289,6 +1269,7 @@
             seat.backgroundBrightness = clampBackgroundBrightness(savedSeat.backgroundBrightness);
           }
           if (typeof savedSeat.deck === 'string') seat.deck = savedSeat.deck;
+          if (typeof savedSeat.deckOwner === 'string') seat.deckOwner = savedSeat.deckOwner;
           seat.pick = cleanPick(savedSeat.pick);
           if (savedSeat.tablePictures && typeof savedSeat.tablePictures === 'object') {
             Object.keys(seat.tablePictures).forEach(function (key) {
@@ -2859,7 +2840,7 @@
           phaseFinished();
           return;
         }
-        playAnnouncer(announcerSounds[survivors[position]] || '',
+        playAnnouncer(survivors[position],
           guarded(function () { announceSurvivor(position + 1); }));
       }
       announceSurvivor(0);
@@ -2999,6 +2980,7 @@
     overlay.style.setProperty('--winner-brightness', displayBrightness[winnerIndex].background / 100);
     overlay.style.setProperty('--winner-rot', seat.rotation + 'deg');
     overlay.classList.toggle('is-sideways', seat.rotation % 180 !== 0);
+    overlay.classList.toggle('is-proxy', isProxyPlayer(seat));
     overlay.hidden = false;
     overlay.classList.remove('is-active', 'is-shaking', 'is-leaving');
     void overlay.offsetWidth;
@@ -3283,6 +3265,7 @@
     return {
       name: name,
       commander: trimmed(value.commander, 120),
+      owner: trimmed(value.owner, 40),
       scryfall_id: trimmed(value.scryfall_id, 64),
       color_identity: Array.isArray(value.color_identity)
         ? value.color_identity.filter(function (color) { return /^[WUBRGC]$/.test(color); }) : [],
@@ -3326,6 +3309,7 @@
       var custom = pick.custom;
       preset = {
         deck: custom.name,
+        deck_owner: custom.owner,
         two_commanders: false,
         commander_name: shortCommander(custom.commander),
         second_commander_name: '',
@@ -3342,8 +3326,9 @@
       };
     } else {
       var deck = catalogDeck(pick.deck);
-      preset = deck ? Object.assign({}, deck.preset) : { deck: pick.deck };
-      // The entrance announcement is a recording of one player with one deck.
+      preset = deck ? Object.assign({ deck_owner: deck.owner || '' }, deck.preset) : { deck: pick.deck };
+      // The entrance announcement is a recording of one player with one deck;
+      // anyone else is announced from the split clips (announcerUrl).
       preset.announcer_sound = (deck && deck.announcers && deck.announcers[pick.player.toLowerCase()]) || '';
     }
     preset.preset_load = pick.at;
@@ -3356,7 +3341,8 @@
       players: state.seats.map(function (_, index) { return seatPreset(index); }),
       crowd_sounds: sounds.crowd_sounds,
       coin_sounds: sounds.coin_sounds,
-      announcer_death: sounds.announcer_death
+      announcer_death: sounds.announcer_death,
+      announcer_parts: sounds.announcer_parts
     });
   }
 
@@ -3611,6 +3597,8 @@
     document.getElementById('seat-setup-player-name').value = setup.newPlayer ? setup.player : '';
     document.getElementById('seat-setup-deck-name').value = setup.newDeck && setup.custom ? setup.custom.name : '';
     document.getElementById('seat-setup-commander').value = setup.newDeck && setup.custom ? setup.custom.commander : '';
+    document.getElementById('seat-setup-deck-owner').value = setup.newDeck && setup.custom &&
+      setup.custom.owner.toLowerCase() !== setup.player.toLowerCase() ? setup.custom.owner : '';
     setSetupStatus('');
     renderSetup();
   }
@@ -3635,6 +3623,14 @@
       if (i !== except && state.seats[i].name.toLowerCase() === key) return i;
     }
     return -1;
+  }
+
+  /* "Borgo's deck" when it is someone else's than the player choosing, with
+     its commander. */
+  function deckTileSub(deck, player) {
+    var borrowed = deck.owner && deck.owner.toLowerCase() !== String(player || '').toLowerCase();
+    var commander = deck.commander && nameKey(deck.commander) !== nameKey(deck.name) ? deck.commander : '';
+    return [borrowed ? deck.owner + '’s deck' : '', commander].filter(Boolean).join(' · ');
   }
 
   function tileHtml(attrs, label, sub, picture, selected, extraClass) {
@@ -3683,17 +3679,15 @@
     var retired = catalog.decks.filter(function (deck) { return theirs.indexOf(deck) === -1 && deck.discontinued; });
     var deckTile = function (deck) {
       var selected = !setup.newDeck && !setup.custom && nameKey(setup.deck) === nameKey(deck.name);
-      var owner = Object.keys(deck.announcers || {}).length ? '' : '';
       return tileHtml(' data-setup-deck="' + escapeHtml(deck.name) + '"', deck.name,
-        deck.commander && nameKey(deck.commander) !== nameKey(deck.name) ? deck.commander : owner,
-        deck.thumb, selected, deck.discontinued ? 'is-retired' : '');
+        deckTileSub(deck, setup.player), deck.thumb, selected, deck.discontinued ? 'is-retired' : '');
     };
     var group = function (title, tiles) {
       return tiles ? '<h4 class="seat-setup__group">' + escapeHtml(title) + '</h4><div class="seat-setup__grid">' + tiles + '</div>' : '';
     };
     var customTiles = custom.decks.map(function (deck, deckIndex) {
       var selected = !setup.newDeck && setup.custom && nameKey(setup.custom.name) === nameKey(deck.name);
-      return tileHtml(' data-setup-custom-deck="' + deckIndex + '"', deck.name, deck.commander || 'No preset',
+      return tileHtml(' data-setup-custom-deck="' + deckIndex + '"', deck.name, deckTileSub(deck, setup.player) || 'No preset',
         deck.art_url, selected, 'is-custom');
     }).join('');
     document.getElementById('seat-setup-decks').innerHTML =
@@ -3705,6 +3699,9 @@
       tileHtml(' data-setup-new-deck="1"', '+ New deck', 'No preset sounds or art', '', setup.newDeck, 'seat-setup__tile--new') +
       '</div>';
     document.getElementById('seat-setup-new-deck').hidden = !setup.newDeck;
+    document.getElementById('seat-setup-owner-names').innerHTML = players.map(function (player) {
+      return '<option value="' + escapeHtml(player.name) + '"></option>';
+    }).join('');
 
     document.getElementById('seat-setup-results').innerHTML = setup.results.map(function (card, cardIndex) {
       var selected = setup.custom && setup.custom.scryfall_id === card.scryfall_id;
@@ -3787,6 +3784,7 @@
       custom = cleanCustomDeck({
         name: deckName,
         commander: card.commander || commander,
+        owner: document.getElementById('seat-setup-deck-owner').value.trim() || player,
         scryfall_id: card.scryfall_id,
         color_identity: card.color_identity,
         art_url: card.art_url,
@@ -3872,7 +3870,7 @@
         var card = setup.results[Number(data.setupCard)];
         if (!card) return;
         setup.custom = {
-          name: '', commander: card.name, scryfall_id: card.scryfall_id,
+          name: '', commander: card.name, owner: '', scryfall_id: card.scryfall_id,
           color_identity: card.color_identity, art_url: card.art_url, card_url: card.card_url
         };
         var nameInput = document.getElementById('seat-setup-deck-name');
@@ -4020,6 +4018,7 @@
         return {
           name: deckBySeat[index] || custom.name,
           commander: custom.commander,
+          owner: custom.owner,
           scryfall_id: custom.scryfall_id,
           color_identity: custom.color_identity,
           art_url: custom.art_url,
@@ -4029,6 +4028,15 @@
         };
       }).filter(Boolean)
     };
+  }
+
+  /* Playing a deck that is someone else's: their art is stamped PROXY PLAYER
+     on the seat, the title cards and the win screen. Not when the deck has no
+     owner set, or nobody has said who is at the seat. */
+  function isProxyPlayer(seat) {
+    var name = trimmed(seat.name, SEAT_NAME_MAX).toLowerCase();
+    var owner = trimmed(seat.deckOwner, SEAT_NAME_MAX).toLowerCase();
+    return !!(seat.deck && owner && name && !/^player \d$/.test(name) && owner !== name);
   }
 
   /* A seat's picture, framed: positioned like a cropped background, then
@@ -4339,6 +4347,7 @@
     flight.style.height = revealHeight + 'px';
     flight.style.setProperty('--commander-brightness', displayBrightness[seatIndex].commander / 100);
     flight.style.setProperty('--commander-image', 'url("' + seat.commanderImage + '")');
+    if (state.seats[seatIndex].twoCommanders) flight.style.setProperty('--commander-slot', second ? '"2"' : '"1"');
     // B first so A — the copy facing the player who owns it — is on top while
     // the two are stacked and look like one card.
     flight.innerHTML = commanderFlightCardHtml('b', !revealing) + commanderFlightCardHtml('a', !revealing);
@@ -6877,6 +6886,16 @@
         if (typeof death[key] === typeof deathSoundSettings[key]) deathSoundSettings[key] = death[key];
       });
     }
+    var join = status.moment_settings && status.moment_settings.announcer_join;
+    if (join && Number.isFinite(join.gap)) announcerJoinSettings.gap = join.gap;
+    if (status.announcer_parts) {
+      ['names', 'decks'].forEach(function (key) {
+        var files = status.announcer_parts[key];
+        if (Array.isArray(files)) {
+          announcerParts[key] = files.filter(function (file) { return typeof file === 'string'; });
+        }
+      });
+    }
     if (status.announcer_death) {
       ['intros', 'players'].forEach(function (key) {
         var files = status.announcer_death[key];
@@ -6908,8 +6927,11 @@
         seat.secondCommanderSound = player.second_commander_sound || '';
         commanderFx[index] = [player.commander_fx || null, player.second_commander_fx || null];
         if (typeof player.deck === 'string') seat.deck = player.deck;
+        seat.deckOwner = typeof player.deck_owner === 'string' ? player.deck_owner : '';
         if (syncSeatPictures(seat, player)) picturesChanged = true;
       });
+      // Asking for a seat's announcement joins its clips ahead of the show.
+      state.seats.forEach(function (_, index) { announcerUrl(index); });
       if (picturesChanged) saveState();
       displayBrightness = state.seats.map(function (seat, index) {
         var player = status.players[index] || {};
@@ -7124,7 +7146,7 @@
       }
 
       var card = showBoardReveal(seatIndex, null);
-      playAnnouncer(announcerSounds[seatIndex], function () {
+      playAnnouncer(seatIndex, function () {
         if (entranceSequence === token) card.release();
       }, ENTRANCE_CROWD_LEAD_MS / 1000, startCrowdReaction);
     }, ENTRANCE_DROP_MS);
@@ -7179,6 +7201,7 @@
     overlay.querySelectorAll('.board-reveal__name').forEach(function (name) {
       name.textContent = seat.name;
     });
+    overlay.classList.toggle('is-proxy', isProxyPlayer(seat));
     overlay.hidden = false;
     overlay.classList.remove('is-active', 'is-leaving');
     void overlay.offsetWidth;
@@ -7403,9 +7426,6 @@
     else syncHouseLights();
   });
 
-  /* The screen remote's code, from the hub: a tablet that scans it gets this
-     whole screen, live, and its taps come back as clicks (the server plays
-     them as the PC's mouse, see screen_mirror.py). Tap outside to close. */
   /* The screen remote shows only this page, not the browser around it: the
      server crops its picture of the window to the size reported here. */
   var mirrorPageTimer = null;
@@ -7427,32 +7447,6 @@
     document.addEventListener('fullscreenchange', reportPageSize);
     reportPageSize();
   }
-
-  function openMirrorQr() {
-    var dialog = document.getElementById('mirror-qr');
-    if (!dialog || dialog.open) return;
-    document.getElementById('mirror-qr-code').src = '/api/mirror/qr.svg?t=' + Date.now();
-    dialog.showModal();
-  }
-
-  (function () {
-    var dialog = document.getElementById('mirror-qr');
-    if (!dialog) return;
-    dialog.addEventListener('click', function (event) {
-      var button = event.target.closest('[data-mirror]');
-      if (event.target === dialog || (button && button.dataset.mirror === 'close')) {
-        dialog.close();
-      } else if (button && button.dataset.mirror === 'new') {
-        gameConfirm('Make a new screen remote code?\n\nEvery tablet or phone that scanned the old one stops working until it scans the new one.',
-          { yes: 'New code' }).then(function (yes) {
-          if (!yes) return;
-          fetch('/api/mirror/key/new', { method: 'POST' }).then(function () {
-            document.getElementById('mirror-qr-code').src = '/api/mirror/qr.svg?t=' + Date.now();
-          });
-        });
-      }
-    });
-  })();
 
   /* --- Remote control: each player's phone drives their own seat ---
      The phone page (/join/<seat>, after the seat is claimed) queues taps on
@@ -7849,6 +7843,7 @@
         return {
           name: seat.name,
           deck: seat.deck || '',
+          proxy: isProxyPlayer(seat),
           color: seatColor(index),
           life: seat.life,
           poison: seat.poison,
@@ -8083,6 +8078,7 @@
   function renderCommanderCard(card, seat, index, name, slot) {
     card.style.setProperty('--commander-brightness', displayBrightness[index].commander / 100);
     card.style.setProperty('--commander-image', seat.commanderImage ? 'url("' + seat.commanderImage + '")' : 'none');
+    card.style.setProperty('--commander-slot', slot ? '"' + slot + '"' : 'none');
     card.classList.toggle('is-face-up', !!seat.commanderRevealed);
     card.classList.toggle('has-image', !!seat.commanderImage);
     card.setAttribute('aria-label', seat.commanderImage
@@ -8134,6 +8130,7 @@
     view.el.style.setProperty('--accent', seatColor(index));
     view.el.style.setProperty('--background-brightness', displayBrightness[index].background / 100);
     paintBackground(view.bgArt, seat);
+    view.el.classList.toggle('is-proxy', isProxyPlayer(seat));
     // The player's picture in place of the colour dot. Set only on a change:
     // it can be a long data URL and this runs on every life tap.
     var portrait = seatPortrait(index);
@@ -8377,10 +8374,6 @@
       var action = control ? control.dataset.action : null;
       if (action === 'close') setHubOpen(false);
       if (action === 'fullscreen') toggleFullscreen();
-      if (action === 'mirror-qr' && !STATIC_SITE) {
-        setHubOpen(false);
-        openMirrorQr();
-      }
       if (action === 'lights-follow') setLightsFollowTurn(!state.lightsFollowTurn);
       if (action === 'turn-timer') setTurnClock(!state.turnClock);
       if (action === 'clock-stop') setClockStopped(!isClockStopped());

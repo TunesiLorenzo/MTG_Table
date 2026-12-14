@@ -253,6 +253,28 @@ html, body {
 /* Counter the table display's brightness boost on the parked mini cards. */
 .commander-card .commander-card__face { filter: brightness(var(--commander-brightness, .7)); }
 .commander-card__face--back { background-image: url("../Backgrounds/Commander/mtgback.jpg"); }
+/* Which of two commanders a face-down card is. --commander-slot is only set
+   for decks with a pair; without it there is no badge. */
+.commander-card__face--back { container-type: size; }
+.commander-card__face--back::after {
+  content: var(--commander-slot, none);
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  display: grid;
+  place-items: center;
+  width: 24cqw;
+  height: 24cqw;
+  color: #f4e6c4;
+  background: #16100ce6;
+  border: max(1px, 1.5cqw) solid #c9a962;
+  border-radius: 50%;
+  font-size: 16cqw;
+  font-weight: 800;
+  line-height: 1;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+}
 /* The animated copy of the card (js/commander-fx.js) lies over the face's own
    picture, inside the face, so it flips, dims and burns with it. Until its
    frames arrive it is transparent and the plain picture shows. */
@@ -716,49 +738,6 @@ body.is-entrance-active .daytime-atmosphere { opacity: 0; pointer-events: none; 
   font-weight: 700;
   cursor: pointer;
 }
-
-/* The screen remote's code, from the hub. Upright for whoever opened it. */
-.mirror-qr {
-  display: none;
-  padding: 3vmin 3.4vmin;
-  color: #f0e2cf;
-  background: #0b0705f2;
-  border: .3vmin solid #8f6f2a;
-  border-radius: 2vmin;
-  text-align: center;
-}
-.mirror-qr[open] { display: grid; justify-items: center; gap: 1.4vmin; }
-.mirror-qr::backdrop { background: #000a; }
-.mirror-qr__code {
-  display: block;
-  width: 34vmin;
-  height: 34vmin;
-  background: #fff;
-  border-radius: 1vmin;
-  image-rendering: pixelated;
-}
-.mirror-qr__title {
-  color: #ffd98a;
-  font-size: 3.2vmin;
-  font-weight: 850;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-}
-.mirror-qr__hint { max-width: 40vmin; font-size: 2vmin; }
-.mirror-qr__actions { display: flex; gap: 1.2vmin; margin-top: .6vmin; }
-.mirror-qr__btn {
-  min-height: 5vmin;
-  padding: 0 2.4vmin;
-  color: #f0e2cf;
-  background: #2a1f17;
-  border: .2vmin solid #5a4630;
-  border-radius: 1vmin;
-  font: inherit;
-  font-size: 2vmin;
-  font-weight: 700;
-  cursor: pointer;
-}
-.mirror-qr__btn--close { color: #120a06; background: #ffd98a; border-color: #ffd98a; }
 
 /* A commander died: raise its tax? Over the middle of the seat, turned to its
    player; play goes on around it. */
@@ -1982,6 +1961,51 @@ html.is-quiet *, html.is-quiet *::before, html.is-quiet *::after {
   55% { opacity: 1; scale: .93; }
   100% { opacity: 1; scale: 1; }
 }
+
+/* A rubber stamp, like the FACSIMILE on a proxy card, over the art of a
+   player whose deck is someone else's (isProxyPlayer in js/app.js): on their
+   seat, on their entrance and elimination cards, and on the win screen. The
+   mask is the worn ink. Sized by its font, which each place sets. */
+.proxy-stamp {
+  position: absolute;
+  z-index: 1;
+  display: none;
+  padding: .28em .6em .24em .7em;
+  color: #ff4242;
+  background: #1c060699;
+  border: .13em solid currentColor;
+  border-radius: .22em;
+  outline: .05em solid currentColor;
+  outline-offset: -.24em;
+  font-weight: 900;
+  letter-spacing: .1em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  font-family: var(--font-display);
+  text-shadow: 0 0 .5em #000a;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='150'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.35' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 6.9'/%3E%3C/filter%3E%3Crect width='300' height='150' filter='url(%23w)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='150'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.35' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 6.9'/%3E%3C/filter%3E%3Crect width='300' height='150' filter='url(%23w)'/%3E%3C/svg%3E");
+  rotate: -12deg;
+}
+.is-proxy > .seat__inner > .proxy-stamp,
+.board-reveal.is-proxy .proxy-stamp,
+.winner-takeover.is-proxy > .proxy-stamp { display: block; }
+/* On the seat it keeps to the empty corner above the life buttons. */
+.seat__inner > .proxy-stamp {
+  z-index: 0;
+  top: 13%;
+  left: 3.5%;
+  font-size: clamp(.6rem, min(3.4vmin, 4.6cqi), 2.7rem);
+  opacity: .95;
+}
+.seat.is-out .proxy-stamp { opacity: .35; }
+.board-reveal .proxy-stamp { top: 14%; left: 5%; font-size: clamp(1rem, 5vmin, 4rem); }
+.winner-takeover .proxy-stamp { top: 12%; left: 6%; font-size: clamp(1.4rem, 8vmin, 6.5rem); }
+/* Brought down once the card, or the winner's art, has landed. */
+.board-reveal.is-proxy.is-active .proxy-stamp { animation: stamp-slam 480ms var(--ease-spring) 900ms both; }
+.winner-takeover.is-proxy.is-active .proxy-stamp { animation: stamp-slam 480ms var(--ease-spring) 1300ms both; }
 
 /* ---------------------------------------------------------- active turn -- */
 
@@ -3807,6 +3831,7 @@ html.is-quiet *, html.is-quiet *::before, html.is-quiet *::after {
   .seat__fx::before,
   .seat__status,
   .seat__stamp,
+  .proxy-stamp,
   .seat__number,
   .seat__total::after,
   .counter-chip,
