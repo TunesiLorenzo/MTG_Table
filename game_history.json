@@ -588,6 +588,89 @@
       ],
       "duration_seconds": 7126,
       "starting_life": 40
+    },
+    {
+      "id": "59371415ff4abbad6706c98be286416b",
+      "date": "2026-12-13",
+      "created_at": "2026-12-13T00:56:47+01:00",
+      "outcome": "win",
+      "players": [
+        {
+          "name": "Borgo",
+          "deck": "MasterOfKeys",
+          "rank": 1,
+          "stats": {
+            "turns": 14,
+            "play_seconds": 2467,
+            "longest_turn_seconds": 406,
+            "damage_dealt": 42,
+            "commander_damage_dealt": 42,
+            "poison_dealt": 0,
+            "biggest_hit": 21,
+            "life_gained": 14,
+            "damage_taken": 26,
+            "eliminations": 0,
+            "lowest_life": 18
+          }
+        },
+        {
+          "name": "Tune",
+          "deck": "Jace",
+          "rank": 4,
+          "stats": {
+            "turns": 8,
+            "play_seconds": 1464,
+            "longest_turn_seconds": 399,
+            "damage_dealt": 19,
+            "commander_damage_dealt": 0,
+            "poison_dealt": 0,
+            "biggest_hit": 3,
+            "life_gained": 0,
+            "damage_taken": 11,
+            "eliminations": 0,
+            "lowest_life": 29,
+            "eliminated_by": "Coach"
+          }
+        },
+        {
+          "name": "Ny",
+          "deck": "Dwight",
+          "rank": 3,
+          "stats": {
+            "turns": 11,
+            "play_seconds": 1116,
+            "longest_turn_seconds": 307,
+            "damage_dealt": 16,
+            "commander_damage_dealt": 6,
+            "poison_dealt": 0,
+            "biggest_hit": 6,
+            "life_gained": 0,
+            "damage_taken": 31,
+            "eliminations": 0,
+            "lowest_life": 9
+          }
+        },
+        {
+          "name": "Coach",
+          "deck": "Zndrsplt",
+          "rank": 2,
+          "stats": {
+            "turns": 13,
+            "play_seconds": 2695,
+            "longest_turn_seconds": 430,
+            "damage_dealt": 7,
+            "commander_damage_dealt": 4,
+            "poison_dealt": 0,
+            "biggest_hit": 3,
+            "life_gained": 0,
+            "damage_taken": 33,
+            "eliminations": 1,
+            "lowest_life": 7
+          }
+        }
+      ],
+      "duration_seconds": 7742,
+      "starting_life": 40
     }
   ],
   "historical_wins": [
