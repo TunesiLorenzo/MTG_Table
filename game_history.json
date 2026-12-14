@@ -609,7 +609,7 @@
             "biggest_hit": 21,
             "life_gained": 14,
             "damage_taken": 26,
-            "eliminations": 0,
+            "eliminations": 2,
             "lowest_life": 18
           }
         },
@@ -626,7 +626,7 @@
             "poison_dealt": 0,
             "biggest_hit": 3,
             "life_gained": 0,
-            "damage_taken": 11,
+            "damage_taken": 135,
             "eliminations": 0,
             "lowest_life": 29,
             "eliminated_by": "Coach"
@@ -647,7 +647,8 @@
             "life_gained": 0,
             "damage_taken": 31,
             "eliminations": 0,
-            "lowest_life": 9
+            "lowest_life": 9,
+            "eliminated_by": "Borgo"
           }
         },
         {
@@ -658,19 +659,21 @@
             "turns": 13,
             "play_seconds": 2695,
             "longest_turn_seconds": 430,
-            "damage_dealt": 7,
+            "damage_dealt": 142,
             "commander_damage_dealt": 4,
             "poison_dealt": 0,
             "biggest_hit": 3,
             "life_gained": 0,
             "damage_taken": 33,
             "eliminations": 1,
-            "lowest_life": 7
+            "lowest_life": 7,
+            "eliminated_by": "Borgo"
           }
         }
       ],
       "duration_seconds": 7742,
-      "starting_life": 40
+      "starting_life": 40,
+      "edited_at": "2026-12-14T15:30:03+01:00"
     }
   ],
   "historical_wins": [
