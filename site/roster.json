@@ -4,7 +4,7 @@
       "portrait": "Backgrounds/Players/VoltiBase/borgo.jfif",
       "decks": [
         "Jace",
-        "MasterOfKeys"
+        "The Master of Keys"
       ]
     },
     "Curti": {
@@ -53,6 +53,7 @@
   "decks": {
     "Arcades": {
       "commander": "Arcades, the Strategist",
+      "owner": "Coach",
       "colors": "WUG",
       "art": "Backgrounds/Players/Arcades.png",
       "art_focus": "51.8% 7.5%",
@@ -64,6 +65,7 @@
     },
     "Azlask": {
       "commander": "Azlask, the Swelling Scourge",
+      "owner": "Borgo",
       "colors": "WUBRG",
       "card_colors": "C",
       "type_line": "Legendary Creature \u2014 Eldrazi",
@@ -77,6 +79,7 @@
     },
     "Cloud": {
       "commander": "Cloud, Ex-SOLDIER",
+      "owner": "Milli",
       "colors": "WRG",
       "card_colors": "WRG",
       "type_line": "Legendary Creature \u2014 Human Soldier Mercenary",
@@ -89,6 +92,7 @@
     },
     "Commodoro": {
       "commander": "Commodore Guff",
+      "owner": "Borgo",
       "colors": "WUR",
       "card_colors": "WUR",
       "type_line": "Legendary Planeswalker \u2014 Guff",
@@ -102,6 +106,7 @@
     },
     "Dwight": {
       "commander": "Dwight o' Lantern",
+      "owner": "Coach",
       "colors": "WUBRG",
       "card_colors": "WUBRG",
       "type_line": "Legendary Artifact Creature \u2014 Scarecrow",
@@ -115,6 +120,7 @@
     },
     "Leonardo": {
       "commander": "Leonardo, the Balance & Dina, Essence Brewer",
+      "owner": "Curti",
       "colors": "WUBRG",
       "card_colors": "WBG",
       "type_line": "Legendary Creature \u2014 Mutant Ninja Turtle // Legendary Creature \u2014 Dryad Druid",
@@ -143,6 +149,7 @@
     },
     "Narset": {
       "commander": "Narset, Enlightened Master",
+      "owner": "Dani",
       "colors": "WUR",
       "art": "Backgrounds/Players/Narset.png",
       "cards": [
@@ -154,6 +161,7 @@
     },
     "Niv-Mizzet": {
       "commander": "niv-mizzet parun",
+      "owner": "Ny",
       "colors": "UR",
       "card_colors": "UR",
       "type_line": "Legendary Creature \u2014 Dragon Wizard",
@@ -173,16 +181,18 @@
     },
     "Oloro": {
       "commander": "Oloro, Ageless Ascetic",
+      "owner": "Borgo",
       "colors": "WUB",
+      "card_colors": "WUB",
+      "type_line": "Legendary Creature \u2014 Giant Soldier",
       "art": "Backgrounds/Players/Oloro.jpg",
       "cards": [
         "Backgrounds/Commander/Oloro.png"
-      ],
-      "card_colors": "WUB",
-      "type_line": "Legendary Creature \u2014 Giant Soldier"
+      ]
     },
     "Urza": {
       "commander": "Urza, Lord High Artificer",
+      "owner": "Borgo",
       "colors": "U",
       "card_colors": "U",
       "type_line": "Legendary Creature \u2014 Human Artificer",
@@ -195,6 +205,7 @@
     },
     "Yuna": {
       "commander": "Yuna, Grand Summoner",
+      "owner": "Ny",
       "colors": "WUG",
       "card_colors": "WUG",
       "type_line": "Legendary Creature \u2014 Human Cleric",
@@ -215,6 +226,7 @@
     },
     "Zhulodok": {
       "commander": "Zhulodok, Void Gorger",
+      "owner": "Coach",
       "colors": "C",
       "card_colors": "C",
       "type_line": "Legendary Creature \u2014 Eldrazi",
@@ -229,6 +241,7 @@
     },
     "Vaevictis": {
       "commander": "Vaevictis asmadi, the Dire",
+      "owner": "Dadda",
       "colors": "BRG",
       "card_colors": "BRG",
       "type_line": "Legendary Creature \u2014 Elder Dragon",
@@ -240,6 +253,7 @@
     },
     "Lumra": {
       "commander": "Lumra, Bellows of the beast",
+      "owner": "Milli",
       "colors": "G",
       "art": "Backgrounds/Players/Lumra.png",
       "cards": [
@@ -257,6 +271,7 @@
     },
     "Dina": {
       "commander": "Dina, Essence Brewer",
+      "owner": "Curti",
       "colors": "BG",
       "art": "Backgrounds/Players/Dina.png",
       "art_focus": "57.8% 8.6%",
@@ -269,6 +284,7 @@
     },
     "Obeka": {
       "commander": "Obeka, Splitter of Seconds",
+      "owner": "Dani",
       "colors": "UBR",
       "card_colors": "UBR",
       "type_line": "Legendary Creature \u2014 Ogre Warlock",
@@ -289,6 +305,7 @@
     },
     "Beamtown Bullies": {
       "commander": "Beamtown Bullies",
+      "owner": "Coach",
       "colors": "BRG",
       "card_colors": "BRG",
       "type_line": "Legendary Creature \u2014 Ogre Devil Warrior",
@@ -303,6 +320,7 @@
     },
     "Raffine": {
       "commander": "Raffine",
+      "owner": "Milli",
       "art": "Backgrounds/Players/Raffine.png",
       "cards": [
         "Backgrounds/Commander/Raffine.webp"
@@ -319,6 +337,7 @@
     },
     "Zndrsplt": {
       "commander": "Zndrsplt & Okaun",
+      "owner": "Coach",
       "art": "Backgrounds/Players/ZNDRSPLT.png",
       "cards": [
         "Backgrounds/Commander/Zndrsplt.jfif",
@@ -342,14 +361,15 @@
     },
     "Jace": {
       "commander": "Jace",
+      "owner": "Borgo",
+      "colors": "U",
+      "card_colors": "U",
+      "type_line": "Token Planeswalker \u2014 Jace",
       "art": "Backgrounds/Players/Jace.png",
       "cards": [
         "Backgrounds/Commander/JaceMultiverse.jpg"
       ],
       "sound": "Jace.wav",
-      "colors": "U",
-      "card_colors": "U",
-      "type_line": "Token Planeswalker \u2014 Jace",
       "card_fx": [
         {
           "effect": "ghost",
@@ -359,27 +379,9 @@
         }
       ]
     },
-    "MasterOfKeys": {
-      "commander": "The Master Of Keys",
-      "art": "Backgrounds/Players/MasterOfKeys.png",
-      "cards": [
-        "Backgrounds/Commander/MasterOfKeys.webp"
-      ],
-      "sound": "MasterOfKeys.wav",
-      "colors": "WUB",
-      "card_colors": "WUB",
-      "type_line": "Legendary Enchantment Creature \u2014 Horror",
-      "card_fx": [
-        {
-          "effect": "shadow",
-          "focus": "47.8% 36.3%",
-          "glow": "49% 21.7%",
-          "area": "card"
-        }
-      ]
-    },
     "Satya": {
       "commander": "Satya, Aetherflux Genius & Cayth, Famed Mechanist",
+      "owner": "Dave",
       "colors": "WUR",
       "card_colors": "WUR",
       "type_line": "Legendary Creature \u2014 Human Artificer // Legendary Creature \u2014 Dwarf Artificer",
@@ -399,6 +401,7 @@
     },
     "Ur-Dragon": {
       "commander": "The Ur-Dragon",
+      "owner": "Milli",
       "colors": "WUBRG",
       "card_colors": "WUBRG",
       "type_line": "Legendary Creature \u2014 Dragon Avatar",
@@ -414,6 +417,26 @@
           "focus": "42.6% 51.2%",
           "glow": "",
           "area": "art"
+        }
+      ]
+    },
+    "The Master of Keys": {
+      "commander": "The Master Of Keys",
+      "owner": "Borgo",
+      "art": "Backgrounds/Players/MasterOfKeys.png",
+      "cards": [
+        "Backgrounds/Commander/MasterOfKeys.webp"
+      ],
+      "sound": "MasterOfKeys.wav",
+      "colors": "WUB",
+      "card_colors": "WUB",
+      "type_line": "Legendary Enchantment Creature \u2014 Horror",
+      "card_fx": [
+        {
+          "effect": "shadow",
+          "focus": "47.8% 36.3%",
+          "glow": "49% 21.7%",
+          "area": "card"
         }
       ]
     }

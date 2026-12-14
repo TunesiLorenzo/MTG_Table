@@ -59,7 +59,7 @@ function aggregate() {
   };
   const deckFor = (name) => {
     const key = keyOf(name);
-    if (!decks.has(key)) decks.set(key, { name, games: 0, wins: 0, rankTotal: 0, finishes: [0, 0, 0, 0], players: new Map(), owners: new Set(), results: [] });
+    if (!decks.has(key)) decks.set(key, { name, games: 0, wins: 0, rankTotal: 0, finishes: [0, 0, 0, 0], players: new Map(), owner: "", owners: new Set(), results: [] });
     return decks.get(key);
   };
   for (const game of games) {
@@ -92,13 +92,24 @@ function aggregate() {
   }
   /* Decks added by hand: any deck the roster describes, and each player's own
      list. One not played yet joins with no games, so it still has a page and
-     still shows among its owner's decks. */
-  for (const entry of roster.decks.values()) deckFor(entry.name);
+     still shows among its owner's decks. The owner named on the deck itself
+     has the last word over those lists; one nobody here knows as a player is
+     only a name, with no page. */
+  for (const entry of roster.decks.values()) {
+    const deck = deckFor(entry.name);
+    if (!entry.owner) continue;
+    const known = players.get(keyOf(entry.owner)) || roster.players.get(keyOf(entry.owner));
+    deck.owner = known ? known.name : entry.owner;
+    deck.owners.add(deck.owner);
+    const player = known && playerFor(known.name);
+    if (player && !player.decks.has(keyOf(deck.name))) player.decks.set(keyOf(deck.name), { name: deck.name, games: 0, wins: 0, rankTotal: 0 });
+  }
   for (const entry of roster.players.values()) {
     if (!Array.isArray(entry.decks) || !entry.decks.length) continue;
     const player = playerFor(entry.name);
     for (const deckName of entry.decks) {
       const deck = deckFor(String(deckName));
+      if (deck.owner && keyOf(deck.owner) !== keyOf(player.name)) continue;
       deck.owners.add(player.name);
       if (!player.decks.has(keyOf(deck.name))) player.decks.set(keyOf(deck.name), { name: deck.name, games: 0, wins: 0, rankTotal: 0 });
     }
@@ -135,8 +146,17 @@ function deckPeople(deck) {
   const played = byPlay(deck.players).map((player) => player.name);
   return played.length ? played : [...deck.owners];
 }
+/* The owner to name beside `people`: nobody when the owner is all of them. */
+const ownerBeside = (deck, people) => deck.owner && people.some((name) => keyOf(name) !== keyOf(deck.owner)) ? deck.owner : "";
+const ownerLink = (name) => stats.playerIndex.has(keyOf(name)) ? playerLink(name) : escapeHtml(name);
+const isBorrowed = (player, name) => Boolean(ownerBeside(stats.deckIndex.get(keyOf(name)) || {}, [player.name]));
+/* A player's decks as their page shows them: their own, then borrowed ones. */
+function shownDecks(player) {
+  const decks = byPlay(player.decks);
+  return [...decks.filter((deck) => !isBorrowed(player, deck.name)), ...decks.filter((deck) => isBorrowed(player, deck.name))];
+}
 const deckCaption = (deck) => deck.games
-  ? `Played by ${deckPeople(deck).join(", ")}`
+  ? `${ownerBeside(deck, deckPeople(deck)) ? `${deck.owner}'s deck · ` : ""}Played by ${deckPeople(deck).join(", ")}`
   : `${deckPeople(deck).length ? `Owned by ${deckPeople(deck).join(", ")} · ` : ""}Not played yet`;
 const playedDecks = (player) => [...player.decks.values()].filter((deck) => deck.games).length;
 
@@ -425,7 +445,7 @@ function backLink(kind) {
    them. Both ends wrap round. */
 function neighbours(kind, name) {
   const owner = kind === "deck" && openedFromPlayer();
-  const ownDecks = owner ? byPlay(owner.decks) : [];
+  const ownDecks = owner ? shownDecks(owner) : [];
   const list = kind === "player" ? stats.players
     : ownDecks.some((deck) => keyOf(deck.name) === keyOf(name)) ? ownDecks : stats.decks;
   const index = list.findIndex((entry) => keyOf(entry.name) === keyOf(name));
@@ -584,6 +604,9 @@ function playerView(name) {
   const slides = playerBanner(player);
   const position = stats.players.indexOf(player) + 1;
   const decks = byPlay(player.decks);
+  const own = decks.filter((deck) => !isBorrowed(player, deck.name));
+  const borrowed = decks.filter((deck) => isBorrowed(player, deck.name));
+  const deckGrid = (list) => `<div class="deck-grid">${list.map((deck) => deckCard(deck, deckInfo(deck.name).commander || (deck.games ? `Avg. finish ${average(deck)}` : "New deck"))).join("")}</div>`;
   const portrait = playerInfo(player.name).portrait;
   document.title = `${player.name} · MTG Leaderboard`;
   return `
@@ -603,10 +626,14 @@ function playerView(name) {
       ["AVG. FINISH", average(player), "1 is a win, 4 is last"],
     ])}
     ${commanderZone(player)}
-    <section>
+    ${own.length || !borrowed.length ? `<section>
       ${heading("DECKS", `${player.name}'s decks`, "Most played first")}
-      ${decks.length ? `<div class="deck-grid">${decks.map((deck) => deckCard(deck, deckInfo(deck.name).commander || (deck.games ? `Avg. finish ${average(deck)}` : "New deck"))).join("")}</div>` : '<div class="empty">No deck has been recorded or added for this player yet.</div>'}
-    </section>
+      ${own.length ? deckGrid(own) : '<div class="empty">No deck has been recorded or added for this player yet.</div>'}
+    </section>` : ""}
+    ${borrowed.length ? `<section>
+      ${heading("BORROWED", "Played from other people's decks", "Most played first")}
+      ${deckGrid(borrowed)}
+    </section>` : ""}
     ${player.games ? `<section class="card">${heading("FINISHING POSITIONS", "Where the games ended")}${finishBars(player, playerColors(player))}</section>` : ""}
     ${playStyleSection(player)}
     <section>
@@ -633,7 +660,7 @@ function deckView(name) {
       ${discontinuedSash(deck.name)}
       ${info.sound ? soundButton(info.sound, info.volume) : ""}
       <div><span class="eyebrow">DECK · ${deck.games ? `#${position} BY WINS` : "NOT PLAYED YET"}${isDiscontinued(deck.name) ? " · NO LONGER PLAYED" : ""}</span><h1>${escapeHtml(deck.name)}</h1>${pips(colors)}
-      <p>${info.commander ? `${escapeHtml(info.commander)} · ` : ""}${deck.games ? `Played by ${deckPeople(deck).map(playerLink).join(", ")}` : deck.owners.size ? `Owned by ${deckPeople(deck).map(playerLink).join(", ")}, not played yet` : "Not played yet"}.</p></div>
+      <p>${info.commander ? `${escapeHtml(info.commander)} · ` : ""}${deck.games ? `${ownerBeside(deck, deckPeople(deck)) ? `Owned by ${ownerLink(deck.owner)} · ` : ""}Played by ${deckPeople(deck).map(playerLink).join(", ")}` : deck.owners.size ? `Owned by ${deckPeople(deck).map(ownerLink).join(", ")}, not played yet` : "Not played yet"}.</p></div>
     </section>
     ${tiles([
       ["GAMES", deck.games, deck.games === 1 ? "recorded appearance" : "recorded appearances"],

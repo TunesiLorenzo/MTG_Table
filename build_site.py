@@ -50,7 +50,8 @@ VERSIONED_FILES = ("site.css", "site.js", "commander-fx.js", "game-stats.js")
 # anywhere: the table's own page (index.html) with no server behind it. Its
 # files keep their repository paths, which the page refers to relatively.
 TRACKER_DIR = OUT_DIR / "tracker"
-TRACKER_SCRIPTS = ("js/emblems.js", "js/commander-fx.js", "js/game-stats.js", "js/game-inbox.js", "js/app.js")
+TRACKER_SCRIPTS = ("js/emblems.js", "js/commander-fx.js", "js/announcer-join.js", "js/game-stats.js",
+                   "js/game-inbox.js", "js/app.js")
 TRACKER_VERSIONED = ("css/style.css",) + TRACKER_SCRIPTS
 TRACKER_ASSETS = ("static/coin_heads.png", "static/coin_tails.png", "Backgrounds/Sigil.jpg",
                   "Backgrounds/Commander/mtgback.jpg", "Backgrounds/Animations/Fire_trasparent.webm")
@@ -249,6 +250,26 @@ def deck_profiles(decks):
     return {deck: profile for deck, (_, profile) in found.items()}
 
 
+def player_decks(player, wanted, decks):
+    """The decks a seat picker lists as this player's own.
+
+    `wanted` is what they are down for or have played, in that order. A deck
+    with another owner is left out however often they borrow it, and the decks
+    they own are in whether or not they have played them.
+    """
+    by_key = {deck_key(name): name for name in decks}
+    own = player.strip().casefold()
+
+    def owner(name):
+        return str(decks[name].get("owner") or "").strip().casefold()
+
+    known = []
+    for name in [by_key.get(deck_key(deck)) for deck in wanted] + [name for name in decks if owner(name) == own]:
+        if name and name not in known and owner(name) in ("", own):
+            known.append(name)
+    return known
+
+
 def sound_files(folder, pattern=None):
     if not folder.is_dir():
         return []
@@ -290,7 +311,9 @@ def tracker_catalog():
         announcers = {}
         owner = str(profile.get("name") or "").strip()
         sound = profile.get("announcer_sound")
-        if owner and sound and (BASE_DIR / "sound" / "Announcer" / "Players" / sound).is_file():
+        # "none" is the silent choice, which the tracker knows too.
+        if owner and sound and (sound == "none"
+                                or (BASE_DIR / "sound" / "Announcer" / "Players" / sound).is_file()):
             announcers[owner.casefold()] = sound
         if owner:
             owners.setdefault(owner.casefold(), []).append(name)
@@ -299,6 +322,7 @@ def tracker_catalog():
             "commander": entry.get("commander") or "",
             "colors": entry.get("colors") or "",
             "discontinued": entry.get("discontinued") is True,
+            "owner": entry.get("owner") or "",
             "thumb": thumb,
             "preset": preset,
             "announcers": announcers,
@@ -306,6 +330,7 @@ def tracker_catalog():
 
     # Everyone on the roster or in a recorded game, with the decks they play:
     # the roster's list, then what they have played, then presets made for them.
+    # A deck someone else owns is listed under its owner instead.
     players = {}
     for name, entry in (roster.get("players") or {}).items():
         players[name.casefold()] = {"name": name, "portrait": tracker_picture(entry.get("portrait"), "thumb"),
@@ -314,15 +339,8 @@ def tracker_catalog():
         for seat in game.get("players", []):
             player = players.setdefault(seat["name"].casefold(), {"name": seat["name"], "portrait": "", "decks": []})
             player["decks"].append(seat.get("deck", ""))
-    by_key = {deck_key(name): name for name in decks}
     for key, player in players.items():
-        wanted = player["decks"] + owners.get(key, [])
-        known = []
-        for deck in wanted:
-            name = by_key.get(deck_key(deck))
-            if name and name not in known:
-                known.append(name)
-        player["decks"] = known
+        player["decks"] = player_decks(player["name"], player["decks"] + owners.get(key, []), decks)
 
     sound_dir = BASE_DIR / "sound"
     catalog = {
@@ -334,6 +352,10 @@ def tracker_catalog():
             "announcer_death": {
                 "intros": sound_files(sound_dir / "Announcer" / "Base" / "Death"),
                 "players": sound_files(sound_dir / "Announcer" / "Players" / "Death"),
+            },
+            "announcer_parts": {
+                "names": sound_files(sound_dir / "Announcer" / "Players" / "Names"),
+                "decks": sound_files(sound_dir / "Announcer" / "Players" / "Decks"),
             },
         },
     }
