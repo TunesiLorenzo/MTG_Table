@@ -10,6 +10,11 @@
   var key = new URLSearchParams(window.location.search).get('k') || '';
   // Opened from the table controls (/host), whose code this is.
   var hostKey = new URLSearchParams(window.location.search).get('host') || '';
+  // Opened on the table screen itself, over the seat (/join/<seat>/here): only
+  // the player and deck picker, which the table closes once the pick is saved.
+  var onTable = new URLSearchParams(window.location.search).get('table') === '1';
+  var UNREACHABLE = onTable ? 'The table server cannot be reached. Is it running?'
+    : 'The table cannot be reached. Are you on its Wi-Fi?';
   if (hostKey) {
     document.getElementById('join-host-link').href = '/host?k=' + encodeURIComponent(hostKey);
     document.getElementById('join-host-link').hidden = false;
@@ -210,10 +215,15 @@
       if (window.parent !== window) {
         window.parent.postMessage({ type: 'mtg-seat-claimed', seat: seat }, window.location.origin);
       }
+      if (onTable) {
+        setStatus((result.name || player) + ' is in with ' + (result.deck || deckLabel) + '.');
+        render();
+        return;
+      }
       showPlay(result.name || player, result.deck || deckLabel);
     }).catch(function () {
       saving = false;
-      setStatus('The table cannot be reached. Are you on its Wi-Fi?', true);
+      setStatus(UNREACHABLE, true);
       render();
     });
   }
@@ -859,12 +869,13 @@
       if (result.claimed) {
         pick.player = result.name;
         pick.deck = result.deck;
-        showPlay(result.name, result.deck);
-      } else {
-        show('player');
       }
+      // On the table the picker is all there is: a seat already taken opens
+      // on its current player, to change the player or the deck.
+      if (result.claimed && !onTable) showPlay(result.name, result.deck);
+      else show('player');
     })
     .catch(function () {
-      setStatus('The table cannot be reached. Join its Wi-Fi and scan the code again.', true);
+      setStatus(onTable ? UNREACHABLE : 'The table cannot be reached. Join its Wi-Fi and scan the code again.', true);
     });
 }());

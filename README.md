@@ -616,6 +616,25 @@ rotated 180°, the bottom two 0°. If players sit on all four sides, rotate the 
 quadrant to 90° and the right to 270° with `↺`. Rotated panels swap their width
 and height so they still fill the quadrant exactly.
 
+### New game
+
+**New game** in the hub clears every seat and covers it with *Tap to choose
+player & deck*. A player taps their seat and picks, on the table screen,
+turned toward them:
+
+1. **Who's playing** — someone from the roster, or **+ New player** and a name.
+2. **Their deck** — their own decks first, then the others, then retired ones,
+   or **+ New deck**: type the commander, tap its card from Scryfall, name the deck.
+
+**Take my seat** dresses the seat as that deck (its saved preset: lights,
+pictures, sounds), closes the picker and shows the name plaque. All four seats
+can choose at the same time. Until everyone is in, tapping a seat again reopens
+its picker to change the pick. Once all four are in, a tap on the table starts
+the introductions.
+
+Mid-game, a seat's tray has **Player & deck**, which opens the same picker to
+change who sits there or what they play.
+
 ### Table remote
 
 **Table remote** in the hub's *Display & system* section shows a QR code. A

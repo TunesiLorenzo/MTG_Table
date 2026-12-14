@@ -236,13 +236,11 @@
         </button>
         <button class="seat__entrance" type="button" aria-label="Reveal player panel">
           <span class="seat__entrance-name"></span>
-          <!-- After New game on the local table: this seat's code until a phone claims it. -->
+          <!-- After New game on the local table: the whole cover is a tap target
+               that opens this seat's player and deck picker, until it is taken. -->
           <span class="seat__entrance-join" aria-hidden="true">
-            <img class="seat__entrance-qr" alt="">
             <span class="seat__entrance-seat"></span>
-            <span class="seat__entrance-hint">Scan to choose your deck</span>
-            <!-- No phone at hand: the same choice on the table screen. -->
-            <span class="seat__entrance-pick" role="button">Choose on this screen</span>
+            <span class="seat__entrance-pick">Tap to choose player &amp; deck</span>
           </span>
         </button>
         <header class="seat__header">
@@ -294,16 +292,9 @@
           </span>
         </div>
 
-        <!-- Local table: this seat's join code, from the tray's QR button, to
-             scan again and change the player or deck. A tap anywhere closes it. -->
-        <div class="seat__qr" hidden role="dialog" aria-label="This seat's QR code">
-          <img class="seat__qr-code" alt="">
-          <span class="seat__qr-seat"></span>
-          <span class="seat__qr-hint">Scan to change player or deck</span>
-          <span class="seat__qr-close">Tap to close</span>
-        </div>
-        <!-- After New game, "Choose on this screen": the phone's player and
-             deck picker for this seat, on the table and turned to its player. -->
+        <!-- Local table: this seat's player and deck picker (/join/<seat>/here),
+             from its New game cover or the tray's "Player & deck", on the table
+             and turned to its player. -->
         <div class="seat__pick" hidden role="dialog" aria-label="Choose this seat's player and deck">
           <iframe class="seat__pick-frame" title="Choose player and deck"></iframe>
           <button class="seat__pick-close" type="button">Close</button>
