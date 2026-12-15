@@ -47,7 +47,10 @@
       "portrait": "Backgrounds/Players/VoltiBase/Tune.jfif"
     },
     "Dani": {
-      "portrait": "Backgrounds/Players/VoltiBase/dani.JPG"
+      "portrait": "Backgrounds/Players/VoltiBase/dani.JPG",
+      "decks": [
+        "Blor"
+      ]
     }
   },
   "decks": {
@@ -439,6 +442,20 @@
           "area": "card"
         }
       ]
+    },
+    "Blor": {
+      "commander": "Brol The Impervious",
+      "owner": "Dani",
+      "colors": "G",
+      "card_colors": "G",
+      "type_line": "Legendary Creature \u2014 Frog Warrior",
+      "art": "Backgrounds/Players/Blor.png",
+      "art_focus": "55.5% 0%",
+      "cards": [
+        "Backgrounds/Commander/Blor.jpg"
+      ],
+      "sound": "BlorTheImpervious.mp3",
+      "volume": 86
     }
   }
 }
