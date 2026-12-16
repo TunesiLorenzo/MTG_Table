@@ -1,0 +1,75 @@
+{
+  "name": "Dani",
+  "hue": 45,
+  "saturation": 85,
+  "brightness": 90,
+  "announcer_sound": "",
+  "commander_sound": "BlorTheImpervious.mp3",
+  "second_commander_sound": "",
+  "commander_name": "Brol The Impervious",
+  "second_commander_name": "",
+  "two_commanders": false,
+  "background_brightness": 100,
+  "commander_brightness": 70,
+  "deck": "Blor",
+  "background_focus": "55.5% 0%",
+  "background_zoom": 1.0,
+  "background_image": "Backgrounds/Players/Blor.png",
+  "commander_image": "Backgrounds/Commander/Blor.jpg",
+  "second_commander_image": "",
+  "commander_fx": {
+    "effect": "vines",
+    "focus": "49.9% 19.7%",
+    "glow": "48.8% 17.1%",
+    "area": "card"
+  },
+  "second_commander_fx": {
+    "effect": "foil",
+    "focus": "",
+    "glow": "",
+    "area": "art"
+  },
+  "lights": {
+    "top_left": {
+      "enabled": true,
+      "mode": "color",
+      "hue": 99,
+      "saturation": 100,
+      "brightness": 90,
+      "temperature": 2700,
+      "effect": "flicker",
+      "effect_seconds": 5.3
+    },
+    "center": {
+      "enabled": true,
+      "mode": "color",
+      "hue": 122,
+      "saturation": 14,
+      "brightness": 100,
+      "temperature": 2700,
+      "effect": "none",
+      "effect_seconds": 2.0
+    },
+    "bottom_right": {
+      "enabled": true,
+      "mode": "color",
+      "hue": 99,
+      "saturation": 100,
+      "brightness": 90,
+      "temperature": 2700,
+      "effect": "flicker",
+      "effect_seconds": 5.3
+    },
+    "strip": {
+      "enabled": true,
+      "mode": "color",
+      "hue": 84,
+      "saturation": 100,
+      "brightness": 100,
+      "temperature": 2700,
+      "effect": "pulse",
+      "effect_seconds": 3.0
+    }
+  },
+  "saved_at": "2026-12-15T21:18:24"
+}

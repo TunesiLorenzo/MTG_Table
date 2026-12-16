@@ -204,7 +204,15 @@
         "Backgrounds/Commander/Urza.jpg"
       ],
       "sound": "Electricity.mp3",
-      "volume": 15
+      "volume": 15,
+      "card_fx": [
+        {
+          "effect": "foil",
+          "focus": "",
+          "glow": "",
+          "area": "art"
+        }
+      ]
     },
     "Yuna": {
       "commander": "Yuna, Grand Summoner",
@@ -455,7 +463,15 @@
         "Backgrounds/Commander/Blor.jpg"
       ],
       "sound": "BlorTheImpervious.mp3",
-      "volume": 86
+      "volume": 86,
+      "card_fx": [
+        {
+          "effect": "vines",
+          "focus": "49.9% 19.7%",
+          "glow": "48.8% 17.1%",
+          "area": "card"
+        }
+      ]
     }
   }
 }
