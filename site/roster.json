@@ -119,7 +119,15 @@
         "Backgrounds/Commander/Dwight_O_lantern.webp"
       ],
       "sound": "Dwight_o_lantern.wav",
-      "volume": 88
+      "volume": 88,
+      "card_fx": [
+        {
+          "effect": "foil",
+          "focus": "",
+          "glow": "",
+          "area": "art"
+        }
+      ]
     },
     "Leonardo": {
       "commander": "Leonardo, the Balance & Dina, Essence Brewer",
@@ -330,8 +338,9 @@
       "discontinued": true
     },
     "Raffine": {
-      "commander": "Raffine",
+      "commander": "Raffine scheming seer",
       "owner": "Milli",
+      "colors": "WUB",
       "art": "Backgrounds/Players/Raffine.png",
       "cards": [
         "Backgrounds/Commander/Raffine.webp"
@@ -344,7 +353,9 @@
           "glow": "61.6% 22.7%",
           "area": "art"
         }
-      ]
+      ],
+      "card_colors": "WUB",
+      "type_line": "Legendary Creature \u2014 Sphinx Demon"
     },
     "Zndrsplt": {
       "commander": "Zndrsplt & Okaun",
@@ -462,13 +473,13 @@
       "cards": [
         "Backgrounds/Commander/Blor.jpg"
       ],
-      "sound": "BlorTheImpervious.mp3",
+      "sound": "Blor.mp3",
       "volume": 86,
       "card_fx": [
         {
           "effect": "vines",
-          "focus": "49.9% 19.7%",
-          "glow": "48.8% 17.1%",
+          "focus": "",
+          "glow": "",
           "area": "card"
         }
       ]
