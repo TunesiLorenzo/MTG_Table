@@ -89,6 +89,13 @@ h2 { margin: 0 0 18px; font-size: 1.05rem; } h2 small { color: #8f89a1; font-wei
 .plan-light-head h3 { margin: 0; padding: 8px 2px; font-size: .95rem; }
 .moment-hint { margin: 8px 2px 0; color: #8f89a1; font-size: .74rem; }
 .moment-tone-row { grid-template-columns: auto auto 1fr auto; }
+/* A slider's label gets a line of its own, so a long one can never squeeze
+   the slider down to nothing. */
+.moment-number-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+.moment-number-row.moment-test-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+.moment-number-row label { grid-column: 1 / -1; }
+.moment-number-row input[type="range"] { width: 100%; min-width: 0; }
+.moment-tone-row input[type="range"] { min-width: 70px; }
 .moment-lights-row { grid-template-columns: auto 1fr; }
 .moment-lights { display: flex; flex-wrap: wrap; gap: 6px; }
 .moment-toggle-row { grid-template-columns: auto; }

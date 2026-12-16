@@ -108,6 +108,22 @@ MOMENTS = [
                 _seconds("flash_speed", "Flash speed", 0.25, 0.1, 1.0),
                 _seconds("switch", "Into the winner's lighting", 0.5, 0.0, 3.0),
                 _seconds("home_fade", "Back to the house lights", 6.0, 0.0, 10.0)]},
+    # Not a light cue: one fader per kind of sound the tracker plays, and one
+    # over all of them, applied on top of each sequence's own volumes below.
+    {"id": "sound_levels", "label": "Sound levels", "tab": "sound", "settings_only": True,
+     "hint": "A mixer for everything the table plays. \"All sounds\" turns the whole table up or down; the "
+             "others set each kind of sound against the rest. They apply on top of the volumes further down, "
+             "from the next sound played. Test plays a sample on the table screen's speakers within a second "
+             "(the table screen needs one tap since it was opened before it can play anything).",
+     "fields": [_percent("master", "All sounds", 100),
+                _percent("life", "Life gained and lost", 100),
+                _percent("counters", "Counters and tokens (poison and the rest)", 100),
+                _percent("turn", "Turn passing", 100),
+                _percent("clicks", "Button clicks and the first-player spin", 100),
+                _percent("commander", "Commander sounds (reveal and burn)", 100),
+                _percent("announcer", "Announcer voice", 100),
+                _percent("sequences", "Entrance, winner and draw (drum rolls, crowd, fanfare)", 100),
+                _percent("coin", "Coin toss", 100)]},
     # Not a light cue: the winner sequence's sound and timing, which the
     # tracker plays and the winner cue above keeps time with. It lives here to
     # share the editor, checks and saving, on a tab of its own ("tab") and

@@ -220,6 +220,19 @@
      recording of its own is announced from; see announcerUrl. */
   var announcerParts = { names: [], decks: [] };
   var announcerJoinSettings = { gap: 0 };
+  /* The Sound & timing tab's mixer (cues.py, "sound_levels"): one fader per
+     kind of sound and one over them all, in percent, applied on top of every
+     other volume. The status poll brings the saved ones. */
+  var soundLevels = {
+    master: 100, life: 100, counters: 100, turn: 100, clicks: 100,
+    commander: 100, announcer: 100, sequences: 100, coin: 100
+  };
+
+  /* How loud one kind of sound plays as a share of its own volume (1 = as set). */
+  function soundLevel(group) {
+    var own = Object.prototype.hasOwnProperty.call(soundLevels, group) ? soundLevels[group] : 100;
+    return soundLevels.master / 100 * own / 100;
+  }
   var crowdSounds = [];
   var commanderSounds = ['', '', '', ''];
   /* Each seat's two commander animations ({effect, focus, glow, area}) and
@@ -333,6 +346,10 @@
     turn:   { file: 'turn.mp3',   pool: 2, volume: 1 },
     win:    { file: 'win.mp3',    pool: 1, volume: 1 }
   };
+  // Which of the mixer's faders each of these answers to, unless the caller says.
+  var SOUND_GROUPS = {
+    click: 'clicks', heal: 'life', thud: 'life', poison: 'counters', turn: 'turn', win: 'sequences'
+  };
 
   var soundPools = {};
   var audioContext = null;
@@ -384,7 +401,8 @@
 
   /* An unknown name falls back to the click, so a new action still makes a
      sound before it earns one of its own. */
-  function playSound(name, volume, fromSeconds) {
+  function playSound(name, volume, fromSeconds, group) {
+    var mix = soundLevel(group || SOUND_GROUPS[name] || 'clicks');
     if (quietMode()) {
       name = 'click';
       volume = undefined;
@@ -397,8 +415,8 @@
     entry.next = (entry.next + 1) % entry.pool.length;
     function start() {
       try {
-        element.volume = typeof volume === 'number' ? Math.max(0, Math.min(1, volume))
-          : (SOUNDS[name] || SOUNDS.click).volume;
+        var level = typeof volume === 'number' ? volume : (SOUNDS[name] || SOUNDS.click).volume;
+        element.volume = Math.max(0, Math.min(1, level * mix));
         element.currentTime = fromSeconds > 0 ? fromSeconds : 0;
         var started = element.play();
         /* A browser that has not seen a gesture yet rejects playback; the table
@@ -437,7 +455,7 @@
      element that goes quiet without ever saying so. Shared by the per-player
      introductions and fixed spoken cues, so cancelling one cuts off whichever
      of them is currently playing. */
-  function playOneShot(url, done, volume, leadSeconds, leadDone) {
+  function playOneShot(url, done, volume, leadSeconds, leadDone, group) {
     var guard = null;
     var finished = false;
     var leadFinished = false;
@@ -467,7 +485,8 @@
     stopAnnouncer();
     var audio = new Audio(url);
     audio.preload = 'auto';
-    audio.volume = typeof volume === 'number' ? Math.max(0, Math.min(1, volume)) : 1;
+    var level = (typeof volume === 'number' ? volume : 1) * soundLevel(group || 'announcer');
+    audio.volume = Math.max(0, Math.min(1, level));
     if (typeof leadSeconds === 'number' && leadDone) {
       // timeupdate only fires every quarter second or so: once the lead point
       // is that close, a timer lands on it exactly instead.
@@ -515,7 +534,7 @@
   /* The entrance opens with two intentionally overlapping tracks. Keep these
      separate from announcerVoice, whose normal job is to prevent voices from
      talking over one another. */
-  function playLayeredAudio(collection, url, loop, done, volume, leadSeconds, leadDone) {
+  function playLayeredAudio(collection, url, loop, done, volume, leadSeconds, leadDone, group) {
     if (quietMode()) {
       // Not played, but over as far as anything waiting on it is concerned.
       var silent = new Audio();
@@ -529,7 +548,7 @@
     var audio = new Audio(url);
     var finished = false;
     var leadFinished = false;
-    var level = typeof volume === 'number' ? Math.max(0, volume) : 1;
+    var level = Math.max(0, (typeof volume === 'number' ? volume : 1) * soundLevel(group || 'sequences'));
     audio.preload = 'auto';
     audio.loop = !!loop;
     audio.volume = Math.min(1, level);
@@ -686,8 +705,8 @@
     return '';
   }
 
-  function playEntranceLayer(url, loop, done, volume, leadSeconds, leadDone) {
-    return playLayeredAudio(entranceLayeredAudio, url, loop, done, volume, leadSeconds, leadDone);
+  function playEntranceLayer(url, loop, done, volume, leadSeconds, leadDone, group) {
+    return playLayeredAudio(entranceLayeredAudio, url, loop, done, volume, leadSeconds, leadDone, group);
   }
 
   function stopAudioLayers(collection) {
@@ -754,7 +773,7 @@
     function duckCommander() {
       if (!commanderAudio || commanderAudio.ended) return;
       var cap = timing.commander_under_name / 100;
-      var voiceLevel = Math.min(1, timing.announcer_volume / 100);
+      var voiceLevel = Math.min(1, timing.announcer_volume / 100 * soundLevel('announcer'));
       var level = commanderAudio._level;
       var target;
       if (profiles.voice && profiles.commander) {
@@ -793,7 +812,7 @@
       if (commander) {
         commanderAudio = playLayeredAudio(winnerLayeredAudio, commanderUrl, false,
           voiceUrl ? null : guarded(function () { afterName(timing.fanfare_gap); }),
-          timing.commander_volume / 100);
+          timing.commander_volume / 100, undefined, undefined, 'commander');
       }
       if (voiceUrl) {
         announcerTimer = window.setTimeout(guarded(announceName), timing.announce_delay * 1000);
@@ -910,7 +929,8 @@
     var overlay = document.getElementById('death-reveal');
     var burnSeconds = (DEATH_SINK_DELAY_MS + DEATH_SINK_MS) / 1000;
     overlay.classList.add('is-burning');
-    playLayeredAudio(deathLayeredAudio, 'sound/Commander/Fire.mp3', false, null, COMMANDER_FIRE_VOLUME);
+    playLayeredAudio(deathLayeredAudio, 'sound/Commander/Fire.mp3', false, null, COMMANDER_FIRE_VOLUME,
+      undefined, undefined, 'commander');
     // The room burns with it: the commander burn's own lighting.
     sendLightCue('commander_burn', {
       fire_at: DEATH_SINK_DELAY_MS / 1000,
@@ -1025,7 +1045,7 @@
       // A layer, so the name starting over its last moments does not cut it.
       playLayeredAudio(deathLayeredAudio, 'sound/Announcer/Base/Death/' + encodeURIComponent(intro), false,
         guarded(function () { startName(); partDone(); }), volume,
-        deathSoundSettings.overlap, guarded(startName));
+        deathSoundSettings.overlap, guarded(startName), 'announcer');
     } else {
       startName();
       partDone();
@@ -2697,7 +2717,7 @@
         return;
       }
     }
-    playSound(sound);
+    playSound(sound, undefined, 0, 'counters');
     renderSeat(seatIndex);
     updateTray(seatIndex);
     updateGameOutcome(seatIndex, wasAlive);
@@ -4172,7 +4192,7 @@
      (or as soon as it ends, fails or is missing) — the sound plays on. */
   function playCommanderSound(file, nearEnd) {
     playOneShot(file ? 'sound/Commander/' + encodeURIComponent(file) : '', null,
-      undefined, COMMANDER_RETURN_LEAD_SECONDS, function () { nearEnd(); });
+      undefined, COMMANDER_RETURN_LEAD_SECONDS, function () { nearEnd(); }, 'commander');
   }
 
   function animateCommanderPhase(element, keyframes, duration, easing, done) {
@@ -4449,7 +4469,7 @@
         moveCommanderPair(flight, splitGeom, 0, half, COMMANDER_BURN_SPLIT_MS, 'cubic-bezier(.34,1.2,.44,1)', true, function () {});
       }, Math.max(0, arriveMs - COMMANDER_SPLIT_LEAD_MS));
       window.setTimeout(function () {
-        playOneShot('sound/Commander/Fire.mp3', null, COMMANDER_FIRE_VOLUME);
+        playOneShot('sound/Commander/Fire.mp3', null, COMMANDER_FIRE_VOLUME, undefined, undefined, 'commander');
         flight.classList.add('is-burning');
         Array.prototype.forEach.call(flight.querySelectorAll('.commander-fire-video'), function (fireVideo) {
           function startFireVideo() {
@@ -5671,7 +5691,7 @@
     if (name === 'height') return Math.sqrt(coinSettings.height / 100);
     if (name === 'size') return 11 * coinSettings.size / 100;       // radius, vmin
     if (name === 'hold') return coinSettings.stay ? 0 : coinSettings.hold * 1000;
-    if (name === 'sound') return coinSettings.volume / 100;
+    if (name === 'sound') return coinSettings.volume / 100 * soundLevel('coin');
     return coinSettings[name] / 100;                                // spin, bounce
   }
 
@@ -5719,7 +5739,7 @@
     var context = coinAudio();
     if (!level) return;
     if (!context) {
-      playSound('click', strength * level);
+      playSound('click', strength * coinSettings.volume / 100, 0, 'coin');
       return;
     }
     try {
@@ -6872,6 +6892,81 @@
     render();
   }
 
+  function applySoundLevels(levels) {
+    if (!levels) return;
+    Object.keys(soundLevels).forEach(function (key) {
+      if (Number.isFinite(levels[key])) soundLevels[key] = levels[key];
+    });
+  }
+
+  /* --- Sound levels' Test buttons ---
+     Each fader on the lights page's Sound & timing tab has a Test button,
+     which asks the server for a sample of that kind of sound; this screen
+     checks every second and plays it, so it is judged on the table's own
+     speakers. The first answer after loading is only noted, and a request
+     more than a few seconds old (this screen was asleep) is skipped. Like
+     every sound here, it needs a tap on this screen since it was loaded. */
+  var SOUND_TEST_POLL_MS = 1000;
+  var SOUND_TEST_MAX_AGE = 5;
+  var SOUND_TEST_CUT_MS = 6000;
+  var soundTestSeen = null;
+
+  function pollSoundTest() {
+    window.fetch('/api/sound-test', { cache: 'no-store' }).then(function (response) {
+      return response.json();
+    }).then(function (test) {
+      if (!test || !test.ok) return;
+      applySoundLevels(test.levels);
+      var first = soundTestSeen === null;
+      if (test.id === soundTestSeen) return;
+      soundTestSeen = test.id;
+      if (!first && test.group && typeof test.age === 'number' && test.age <= SOUND_TEST_MAX_AGE) {
+        playSoundTest(test.group);
+      }
+    }).catch(function () {
+      /* An older server without tests, or none at all: nothing to play. */
+    });
+  }
+
+  /* A long clip is cut after a few seconds: enough to judge its level. */
+  function cutSoundTest(audio) {
+    window.setTimeout(function () {
+      if (announcerVoice === audio) stopAnnouncer();
+    }, SOUND_TEST_CUT_MS);
+  }
+
+  function playSoundTest(group) {
+    var seat = state.currentPlayer;
+    if (group === 'life') {
+      playSound('thud');
+      window.setTimeout(function () { playSound('heal'); }, 500);
+    } else if (group === 'counters') {
+      playSound('poison', undefined, 0, 'counters');
+    } else if (group === 'clicks') {
+      [0, 150, 300].forEach(function (wait) { window.setTimeout(function () { playSound('click'); }, wait); });
+    } else if (group === 'commander') {
+      // The current player's own commander sound, or the burn's fire.
+      var file = commanderSounds[seat];
+      playOneShot(file ? 'sound/Commander/' + encodeURIComponent(file) : 'sound/Commander/Fire.mp3', null,
+        file ? undefined : COMMANDER_FIRE_VOLUME, undefined, undefined, 'commander');
+      cutSoundTest(announcerVoice);
+    } else if (group === 'announcer') {
+      // The current player's introduction, or the entrance's opening line.
+      playOneShot(announcerUrl(seat) || 'sound/Announcer/Base/Intro.mp3');
+      cutSoundTest(announcerVoice);
+    } else if (group === 'sequences') {
+      playSound('win', winnerSoundSettings.fanfare_volume / 100);
+      var fanfare = soundPools.win && soundPools.win.pool[0];
+      window.setTimeout(function () { if (fanfare) fanfare.pause(); }, SOUND_TEST_CUT_MS);
+    } else if (group === 'coin') {
+      coinClink(1);
+      window.setTimeout(function () { coinClink(0.45); }, 260);
+    } else {
+      // All sounds: the turn chime, which every fader's level sits under.
+      playSound('turn');
+    }
+  }
+
   function syncAnnouncerSounds(status) {
     if (!status) return;
     var saved = status.moment_settings && status.moment_settings.winner_sound;
@@ -6886,6 +6981,7 @@
         if (typeof death[key] === typeof deathSoundSettings[key]) deathSoundSettings[key] = death[key];
       });
     }
+    applySoundLevels(status.moment_settings && status.moment_settings.sound_levels);
     var join = status.moment_settings && status.moment_settings.announcer_join;
     if (join && Number.isFinite(join.gap)) announcerJoinSettings.gap = join.gap;
     if (status.announcer_parts) {
@@ -6987,7 +7083,7 @@
     var cardLeadSeconds = (ENTRANCE_DROP_MS + ENTRANCE_OVERLAP_MS) / 1000;
     var audio = playEntranceLayer('sound/' + encodeURIComponent(file), false, done,
       CROWD_VOLUME, cardLeadSeconds, beforeEnd);
-    if (fadeSeconds > 0) fadeInLayer(audio, CROWD_VOLUME, fadeSeconds * 1000);
+    if (fadeSeconds > 0) fadeInLayer(audio, audio._level, fadeSeconds * 1000);
   }
 
   /* Ramps a layer from silence up to `target`. Stops on its own once the
@@ -7041,7 +7137,7 @@
       view.el.classList.add('is-entrance-revealing');
     });
     saveState();
-    playSound('thud');
+    playSound('thud', undefined, 0, 'sequences');
     var token = {};
     entranceSkip = token;
     window.setTimeout(function () {
@@ -7079,7 +7175,7 @@
     sendLightCue('entrance_start');
 
     playEntranceLayer('sound/drumroll.wav', false, null);
-    playEntranceLayer('sound/Announcer/Base/Intro.mp3', false, null);
+    playEntranceLayer('sound/Announcer/Base/Intro.mp3', false, null, undefined, undefined, undefined, 'announcer');
     scheduleEntranceStep(token, function () {
       revealEntrancePlayer(token, seatIndex);
     }, ENTRANCE_INTRO_MS);
@@ -7109,7 +7205,7 @@
     saveState();
     view.entrance.disabled = true;
     view.el.classList.add('is-entrance-revealing');
-    playSound('thud');
+    playSound('thud', undefined, 0, 'sequences');
     // The room dips while the plaque drops, and this player's own lighting
     // takes it as the plaque lands.
     sendLightCue('entrance_player', { seat: seatIndex, reveal_in: ENTRANCE_DROP_MS / 1000 });
@@ -8691,6 +8787,8 @@
     postJSON('/api/turn', { player: state.currentPlayer, apply_lights: false });
     syncHouseLights();
     window.setInterval(syncHouseLights, 5000);
+    pollSoundTest();
+    window.setInterval(pollSoundTest, SOUND_TEST_POLL_MS);
     syncLobbyStage();
     startLobbyPolling();
     listenRemote();

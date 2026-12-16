@@ -4112,6 +4112,33 @@ def test_moment(moment_id):
               f"light{'s' if len(taken) != 1 else ''}", house_lights=house_lights)
 
 
+# A Sound levels fader's Test button on the lights page asks the table screen
+# to play a sample of that kind of sound, so it is heard on the table's own
+# speakers. Kept in memory only: the table checks every second and plays a
+# request it has not played yet, if it is no more than a few seconds old.
+sound_test = {"id": 0, "group": "", "at": 0.0}
+
+
+@app.post("/api/sound-test")
+def request_sound_test():
+    payload = request.get_json(force=True, silent=True) or {}
+    group = payload.get("group")
+    if not isinstance(group, str) or group == "enabled" or group not in table_state["cues"]["sound_levels"]:
+        raise ValueError("Unknown kind of sound")
+    with state_lock:
+        sound_test.update(id=sound_test["id"] + 1, group=group, at=time.monotonic())
+    return ok("Playing it on the table screen…")
+
+
+@app.get("/api/sound-test")
+def get_sound_test():
+    """The latest test, with the levels as saved now, so a fader moved just
+    before its test is heard at its new level without waiting for the status poll."""
+    return jsonify({"ok": True, "id": sound_test["id"], "group": sound_test["group"],
+                    "age": time.monotonic() - sound_test["at"] if sound_test["id"] else None,
+                    "levels": table_state["cues"]["sound_levels"]})
+
+
 @app.post("/api/table/settings")
 def update_table_settings():
     payload = request.get_json(force=True)

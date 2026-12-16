@@ -1485,10 +1485,13 @@ function momentFieldMarkup(momentId, field) {
       <input type="range" min="1" max="100" data-moment-brightness="${key}" aria-label="${label} brightness">
       <output data-moment-output="${key}"></output></div>`;
   }
-  return `<div class="plan-row"><label for="moment-${key}">${label}</label>
+  // A Sound levels fader can be tried: the table screen plays a sample of it.
+  const test = momentId === "sound_levels"
+    ? `<button class="secondary plan-pick" type="button" data-sound-test="${field.key}">Test</button>` : "";
+  return `<div class="plan-row moment-number-row${test ? " moment-test-row" : ""}"><label for="moment-${key}">${label}</label>
     <input id="moment-${key}" type="range" min="${field.min}" max="${field.max}" step="${field.step}"
            data-moment-number="${key}">
-    <output data-moment-output="${key}"></output></div>`;
+    <output data-moment-output="${key}"></output>${test}</div>`;
 }
 
 function momentField(key) {
@@ -1715,6 +1718,11 @@ document.addEventListener("click", async (event) => {
   }
   if (event.target.closest("#join-test-play")) {
     await playJoinTest();
+    return;
+  }
+  const soundTest = event.target.closest("[data-sound-test]");
+  if (soundTest) {
+    await post("/api/sound-test", { group: soundTest.dataset.soundTest }, "Asking the table screen…");
     return;
   }
   const momentTest = event.target.closest("[data-moment-test]");
