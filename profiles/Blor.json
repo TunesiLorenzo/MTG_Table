@@ -1,10 +1,10 @@
 {
   "name": "Dani",
-  "hue": 45,
-  "saturation": 85,
+  "hue": 135,
+  "saturation": 80,
   "brightness": 90,
-  "announcer_sound": "",
-  "commander_sound": "BlorTheImpervious.mp3",
+  "announcer_sound": "Danielo_Blor.mp3",
+  "commander_sound": "Blor.mp3",
   "second_commander_sound": "",
   "commander_name": "Brol The Impervious",
   "second_commander_name": "",
@@ -19,8 +19,8 @@
   "second_commander_image": "",
   "commander_fx": {
     "effect": "vines",
-    "focus": "49.9% 19.7%",
-    "glow": "48.8% 17.1%",
+    "focus": "",
+    "glow": "",
     "area": "card"
   },
   "second_commander_fx": {
@@ -33,7 +33,7 @@
     "top_left": {
       "enabled": true,
       "mode": "color",
-      "hue": 99,
+      "hue": 102,
       "saturation": 100,
       "brightness": 90,
       "temperature": 2700,
@@ -43,8 +43,8 @@
     "center": {
       "enabled": true,
       "mode": "color",
-      "hue": 122,
-      "saturation": 14,
+      "hue": 113,
+      "saturation": 42,
       "brightness": 100,
       "temperature": 2700,
       "effect": "none",
@@ -53,23 +53,23 @@
     "bottom_right": {
       "enabled": true,
       "mode": "color",
-      "hue": 99,
+      "hue": 102,
       "saturation": 100,
       "brightness": 90,
       "temperature": 2700,
-      "effect": "flicker",
+      "effect": "breathe",
       "effect_seconds": 5.3
     },
     "strip": {
       "enabled": true,
       "mode": "color",
-      "hue": 84,
+      "hue": 99,
       "saturation": 100,
       "brightness": 100,
       "temperature": 2700,
       "effect": "pulse",
-      "effect_seconds": 3.0
+      "effect_seconds": 4.4
     }
   },
-  "saved_at": "2026-12-15T21:18:24"
+  "saved_at": "2026-12-16T21:16:57"
 }

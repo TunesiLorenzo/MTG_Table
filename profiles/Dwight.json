@@ -5,8 +5,30 @@
   "brightness": 80,
   "announcer_sound": "Coach_Dwight.mp3",
   "commander_sound": "Dwight_o_lantern.wav",
+  "second_commander_sound": "",
+  "commander_name": "Dwight o'Lantern",
+  "second_commander_name": "",
+  "two_commanders": false,
   "background_brightness": 77,
   "commander_brightness": 70,
+  "deck": "Dwight",
+  "background_focus": "52.8% 13.7%",
+  "background_zoom": 1.0,
+  "background_image": "Backgrounds/Players/Scarecrow.png",
+  "commander_image": "Backgrounds/Commander/Dwight_O_lantern.webp",
+  "second_commander_image": "",
+  "commander_fx": {
+    "effect": "foil",
+    "focus": "",
+    "glow": "",
+    "area": "art"
+  },
+  "second_commander_fx": {
+    "effect": "foil",
+    "focus": "",
+    "glow": "",
+    "area": "art"
+  },
   "lights": {
     "top_left": {
       "enabled": true,
@@ -49,5 +71,5 @@
       "effect_seconds": 5.5
     }
   },
-  "saved_at": "2026-09-23T21:33:40"
+  "saved_at": "2026-12-16T21:07:33"
 }
