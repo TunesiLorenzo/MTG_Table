@@ -61,22 +61,28 @@ advertisement off.
 
 ## MTG Wrapped (`/wrapped`)
 
-Open **MTG Wrapped** from the life tracker's hub or the local leaderboard.
-Choose a year, adjust the preselected table seats to match who's here, then
-choose **Start Wrapped**. Use the arrows, swipe or switch on **Autoplay**.
-The opening slide covers the whole table, then only the selected players
-get spotlights. **Players** brings back the same selection.
+Apri **MTG Wrapped** dal menu del segnapunti o dalla classifica locale.
+Scegli l’anno e i presenti, poi premi **Avvia Wrapped**. Puoi usare le frecce,
+scorrere con il dito o scegliere **Automatico**. Con **Giocatori** torni alla
+selezione iniziale. Le schede personali sullo schermo sono dedicate ai presenti.
+La **Sala d’onore** finale considera tutti i giocatori dell’anno, anche a pari
+merito. Puoi raggiungerla subito toccando la coppa.
 
-For absent players, choose **Individual links** and tap a name. The players
-left out of the show come first. **Preview on this server** opens their
-phone recap locally. The copied URL points to the public GitHub Pages site,
-so publish the site and results before sending links. Anyone with a link can
-view the recap and browse the other players. The guest list stays local.
+Per gli assenti scegli **Link personali** e tocca un nome per copiare il link
+pubblico. Gli assenti compaiono per primi. **Anteprima locale** apre la
+versione per telefono. Pubblica i risultati aggiornati prima di inviare i link.
+Chiunque abbia il link può vedere anche gli altri riepiloghi. La selezione
+dei presenti resta sul dispositivo.
 
-Each story uses the player's full calendar year of dated results, including
-borrowed decks. Draws count as games and give no wins. Undated historical
-wins are excluded. Timing, awards and records show how many games were
-tracked. Reload after saving the last game to include it.
+La base strumentale *Ancora una* dura 40 secondi e si ripete fino all’uscita.
+Sul telefono parte quando avanzi o attivi la riproduzione automatica.
+La nota e l’altoparlante attivano e disattivano separatamente musica ed effetti.
+Il browser ricorda le preferenze e sospende l’audio quando cambi scheda.
+
+Contano le partite datate dell’anno scelto, anche con mazzi presi in prestito.
+I pareggi non assegnano vittorie. Le vittorie storiche senza data sono escluse.
+Le schede indicano quante partite hanno statistiche dettagliate. Ricarica la
+pagina dopo aver salvato l’ultima partita per includerla.
 
 # The leaderboard (`/leaderboard`)
 

@@ -305,7 +305,7 @@
       });
       if (best) {
         list.push({ id: id, title: title, icon: iconName, holders: [best.p.name], value: describe(best.p),
-          detail: 'with ' + best.p.deck, date: best.game.date });
+          amount: best.value, deck: best.p.deck, detail: 'with ' + best.p.deck, date: best.game.date });
       }
     }
 

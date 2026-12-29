@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="it">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,19 +7,27 @@
   <link rel="stylesheet" href="wrapped.css">
   <script defer src="game-stats.js"></script>
   <script defer src="wrapped-data.js"></script>
+  <script defer src="wrapped-audio.js"></script>
   <script defer src="wrapped.js"></script>
 </head>
 <body>
   <main id="stage">
     <div class="frame">
       <header>
-        <a href="./" id="back">&larr; Leaderboard</a>
-        <button id="edit" hidden>&larr; Players</button>
+        <a href="./" id="back">&larr; Classifica</a>
+        <button id="edit" hidden>&larr; Giocatori</button>
         <div class="tools">
-          <button id="rotate" aria-label="Rotate display" title="Rotate display">
+          <button id="hall" aria-label="Vai alla sala d’onore" title="Sala d’onore" hidden></button>
+          <button id="music" aria-label="Musica" title="Musica" aria-pressed="true">
+            <svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg>
+          </button>
+          <button id="effects" aria-label="Effetti sonori" title="Effetti sonori" aria-pressed="true">
+            <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
+          </button>
+          <button id="rotate" aria-label="Ruota schermo" title="Ruota schermo">
             <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/></svg>
           </button>
-          <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen">
+          <button id="full" aria-label="Schermo intero" title="Schermo intero">
             <svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg>
           </button>
         </div>
@@ -27,26 +35,26 @@
       <section id="setup">
         <div class="cover">
           <div class="orbit" aria-hidden="true"></div>
-          <span class="kicker">Commander night</span>
+          <span class="kicker">Serata Commander</span>
           <h1>MTG<br>Wrapped</h1>
           <span id="stamp"></span>
         </div>
         <div class="picker">
           <div class="row">
-            <h2 id="heading">Your year</h2>
-            <select id="year" aria-label="Year" hidden></select>
+            <h2 id="heading">Il tuo anno</h2>
+            <select id="year" aria-label="Anno" hidden></select>
           </div>
-          <p id="message" role="status">Loading game history…</p>
+          <p id="message" role="status">Carico le partite…</p>
           <div id="options" hidden>
             <div class="row" id="attendance" hidden>
-              <button id="seated">Current seats</button>
-              <button id="all">Select all</button>
+              <button id="seated">Al tavolo</button>
+              <button id="all">Tutti</button>
             </div>
-            <div id="people" role="group" aria-label="Players to feature"></div>
-            <button id="start" hidden disabled>Start Wrapped &rarr;</button>
-            <button id="links" hidden>Individual links</button>
-            <input id="url" aria-label="Personal recap link" readonly hidden>
-            <a id="preview" hidden target="_blank" rel="noopener">Preview on this server ↗</a>
+            <div id="people" role="group" aria-label="Giocatori"></div>
+            <button id="start" hidden disabled>Avvia Wrapped &rarr;</button>
+            <button id="links" hidden>Link personali</button>
+            <input id="url" aria-label="Link personale" readonly hidden>
+            <a id="preview" hidden target="_blank" rel="noopener">Anteprima locale ↗</a>
           </div>
         </div>
       </section>
@@ -55,10 +63,10 @@
         <footer>
           <div id="progress"></div>
           <div class="row">
-            <button id="prev" aria-label="Previous slide">&larr;</button>
+            <button id="prev" aria-label="Indietro">&larr;</button>
             <span id="position"></span>
-            <button id="play">Autoplay</button>
-            <button id="next">Next &rarr;</button>
+            <button id="play">Automatico</button>
+            <button id="next">Avanti &rarr;</button>
           </div>
         </footer>
       </section>

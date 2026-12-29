@@ -6,3 +6,4 @@ table_config.json
 table_config.json.*
 *.json.tmp
 _site/
+/_site-audio-work/

@@ -52,11 +52,40 @@ test("shared records and awards only use tracked games, even with partial tracki
   assert.equal(a.stats.games, 1);
   assert.equal(a.stats.awardCount, 2);
   assert.equal(a.moment.id, "biggest-hit");
+  assert.equal(a.moment.amount, 49152);
+  assert.equal(a.moment.deck, "Y");
   assert.equal(b.moment, undefined);
   assert.equal(b.stats, undefined);
   assert.equal(a.favorites.length, 2);
   assert.equal(a.regulars.join(), "B");
   assert.equal(a.shared, 2);
+});
+
+test("sala d’onore annuale, pari merito e premi distinti", () => {
+  const year = season([
+    game("2026-01-03", [result("A", "X", 1, { damage_dealt: 23 }), result("B", "Y", 2)]),
+    game("2026-02-01", [result("B", "Z", 1), result("A", "X", 2, { damage_dealt: 33 })]),
+    game("2026-05-01", [result("B", "Z", 1), result("A", "X", 1)], { outcome: "draw" }),
+    game("2025-01-01", [result("C", "T", 1, { damage_dealt: 999 })]),
+  ], "2026");
+  const entries = year.hall.flatMap(page => page.entries);
+  const row = label => entries.find(e => e.label === label);
+  assert.equal(row("Vittorie").value, 1);
+  assert.equal(row("Vittorie").winners.map(p => p.name).join(), "A,B");
+  assert.equal(row("Premi conquistati").value, 2);
+  assert.equal(row("Tipi di premio diversi").value, 1);
+  assert.equal(row("Mazzi diversi").winners[0].name, "B");
+  assert.equal(row("Danni inflitti").value, 56);
+  assert.equal(row("Turno più lungo"), undefined);
+  assert.equal(row("Vittorie di fila"), undefined);
+  assert.equal(year.draws, 1);
+});
+
+test("nessun primato inventato quando mancano le statistiche", () => {
+  const year = season([game("2026-01-01", [result("A", "X", 1)], { outcome: "draw" })], 2026);
+  assert.equal(year.hall.length, 1);
+  assert.equal(year.hall[0].entries.length, 3);
+  assert.equal(season([], 2026).hall.length, 0);
 });
 
 test("tied opponents are counted independently of who attends the show", () => {

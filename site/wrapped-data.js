@@ -4,6 +4,35 @@
   "use strict";
   const key = name => name.trim().toLowerCase();
 
+  // Il palmarès riguarda l'intero anno, indipendentemente dalle presenze di stasera.
+  function hallOfFame(players) {
+    function best(label, icon, score, clock = false) {
+      const value = Math.max(0, ...players.map(score));
+      if (!value) return null;
+      return { label, icon, value, clock, winners: players.filter(p => score(p) === value) };
+    }
+    return [
+      { title: "Gli assidui", entries: [
+        best("Partite giocate", "clock", p => p.games),
+        best("Mazzi diversi", "shield", p => p.decks.size),
+        best("Piazzamenti nei primi due", "crown", p => p.topTwo),
+        best("Vittorie di fila", "bolt", p => p.bestStreak > 1 ? p.bestStreak : 0),
+      ] },
+      { title: "In battaglia", tracked: true, entries: [
+        best("Danni inflitti", "sword", p => p.stats?.damageDealt || 0),
+        best("Punti vita guadagnati", "heal", p => p.stats?.lifeGained || 0),
+        best("Eliminazioni", "target", p => p.stats?.eliminations || 0),
+        best("Colpo più forte", "burst", p => p.stats?.biggestHit || 0),
+      ] },
+      { title: "I campioni", mixed: true, entries: [
+        best("Turno più lungo", "hourglass", p => p.stats?.longestTurnSeconds || 0, true),
+        best("Tipi di premio diversi", "bolt", p => p.stats?.awards.length || 0),
+        best("Premi conquistati", "trophy", p => p.stats?.awardCount || 0),
+        best("Vittorie", "crown", p => p.wins),
+      ] },
+    ].map(page => ({ ...page, entries: page.entries.filter(Boolean) })).filter(page => page.entries.length);
+  }
+
   function season(history, year) {
     const games = history.filter(g => g.date.startsWith(year + "-"))
       .sort((a, b) => a.date.localeCompare(b.date) || (a.created_at || "").localeCompare(b.created_at || ""));
@@ -48,11 +77,13 @@
       p.moment = moments.map(id => records.find(r => r.id === id && r.holders.some(n => key(n) === p.id)))
         .find(Boolean);
     }
+    const list = [...players.values()].sort((a, b) => a.name.localeCompare(b.name, "it"));
     return {
       year, games: games.length, decks: decks.size,
+      draws: games.filter(g => g.outcome === "draw").length,
       timed: timed.length, seconds: timed.reduce((sum, g) => sum + g.duration_seconds, 0),
       tracked: games.filter(g => g.players.some(p => p.stats)).length,
-      players: [...players.values()].sort((a, b) => a.name.localeCompare(b.name)),
+      players: list, hall: hallOfFame(list),
     };
   }
 

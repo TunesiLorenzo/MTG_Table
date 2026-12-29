@@ -619,7 +619,7 @@ function playerView(name) {
       <span class="hero-portrait">${portrait ? `<a class="zoomable" href="${escapeHtml(portrait.full)}" data-zoom="${escapeHtml(portrait.full)}" data-zoom-alt="${escapeHtml(player.name)}" aria-label="Enlarge ${escapeHtml(player.name)}'s photo">${avatar(player.name, "avatar-large")}</a>` : avatar(player.name, "avatar-large")}${loyalty(player.wins, "Total wins", "loyalty-large")}</span>
       <div><span class="eyebrow">PLAYER · #${position} IN THE STANDINGS</span><h1>${escapeHtml(player.name)}</h1>
       <p>${plural(player.games, "recorded game")} with ${plural(playedDecks(player), "deck")}${player.historicalWins ? `, plus ${plural(player.historicalWins, "win")} from before games were recorded` : ""}.</p>
-      ${wrappedYear ? `<p><a href="wrapped.html?year=${encodeURIComponent(wrappedYear)}&amp;player=${encodeURIComponent(player.name)}">View MTG Wrapped &rarr;</a></p>` : ""}</div>
+      ${wrappedYear ? `<p><a href="wrapped.html?year=${encodeURIComponent(wrappedYear)}&amp;player=${encodeURIComponent(player.name)}">Scopri il tuo MTG Wrapped &rarr;</a></p>` : ""}</div>
     </section>
     ${tiles([
       ["TOTAL WINS", player.wins, player.historicalWins ? `${player.detailedWins} recorded · ${player.historicalWins} historical` : "all from recorded games"],

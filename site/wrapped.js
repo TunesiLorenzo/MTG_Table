@@ -6,9 +6,9 @@
   const host = document.querySelector("base[data-seats]");
   const seats = host ? JSON.parse(host.dataset.seats).map(key) : [];
   const publicPage = "https://tunesilorenzo.github.io/MTG_Table/wrapped.html";
-  const number = n => n.toLocaleString("en-US");
-  const count = (n, noun) => number(n) + " " + noun + (n === 1 ? "" : "s");
-  const date = value => new Date(value + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+  const number = n => n.toLocaleString("it-IT");
+  const count = (n, one, many) => number(n) + " " + (n === 1 ? one : many);
+  const date = value => new Date(value + "T12:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "long" });
   const selected = new Set();
   let history, year, portraits, decks, sharing = false;
   let slides = [], index = 0, timer = null;
@@ -54,9 +54,9 @@
     for (const button of $("people").children) {
       button.setAttribute("aria-pressed", selected.has(button.dataset.id));
     }
-    $("all").textContent = selected.size === year.players.length ? "Clear all" : "Select all";
+    $("all").textContent = selected.size === year.players.length ? "Nessuno" : "Tutti";
     $("start").disabled = !selected.size;
-    $("start").textContent = selected.size ? "Start Wrapped · " + count(selected.size, "player") + " →" : "Select a player";
+    $("start").textContent = selected.size ? "Avvia Wrapped · " + count(selected.size, "giocatore", "giocatori") + " →" : "Scegli un giocatore";
   }
 
   function selectPlayers(ids) {
@@ -76,20 +76,20 @@
     $("url").hidden = $("preview").hidden = false;
     try {
       await navigator.clipboard.writeText(url);
-      $("message").textContent = "Copied " + p.name + "’s link. It works once this year’s results and Wrapped are published.";
+      $("message").textContent = "Link di " + p.name + " copiato. Mostra gli ultimi risultati pubblicati.";
     } catch {
       $("url").select();
-      $("message").textContent = "Copy the selected link for " + p.name + ". It works after publishing.";
+      $("message").textContent = "Copia il link selezionato per " + p.name + ".";
     }
   }
 
   function picker() {
-    $("heading").textContent = sharing ? "Send a recap" : host ? "Who’s here?" : "Your year";
-    $("message").textContent = sharing ? "Tap a name to copy a public link. Absent players come first. Publish Wrapped and the results before sending."
-      : host ? "Pick who gets a spotlight. Each player’s full year counts." : "Tap your name to see your MTG Wrapped.";
+    $("heading").textContent = sharing ? "Invia il link" : host ? "Chi c’è?" : "Il tuo anno";
+    $("message").textContent = sharing ? "Tocca un nome per copiare il link pubblico. Gli assenti sono in cima."
+      : host ? "Scegli i presenti. La sala d’onore include tutti i giocatori dell’anno." : "Tocca il tuo nome per scoprire il tuo MTG Wrapped.";
     $("attendance").hidden = $("start").hidden = !host || sharing;
     $("links").hidden = !host;
-    $("links").textContent = sharing ? "← Back to table show" : "Individual links ↗";
+    $("links").textContent = sharing ? "← Torna al tavolo" : "Link personali ↗";
     $("url").hidden = $("preview").hidden = true;
     $("people").replaceChildren();
     const list = year.players.slice();
@@ -101,7 +101,7 @@
       if (!host) button.href = query(p);
       else if (sharing) {
         button.classList.add("copy-link");
-        button.setAttribute("aria-label", "Copy link for " + p.name);
+        button.setAttribute("aria-label", "Copia il link di " + p.name);
         button.onclick = () => copyLink(p);
       } else button.onclick = () => {
         if (selected.has(p.id)) selected.delete(p.id);
@@ -127,16 +127,33 @@
   $("seated").onclick = () => selectPlayers(seats);
   $("all").onclick = () => selectPlayers(selected.size === year.players.length ? [] : year.players.map(p => p.id));
 
+  const awards = {
+    longest: ["Il pensatore", "Turno medio più lungo"],
+    hitter: ["Mano pesante", "Più danni inflitti"],
+    healer: ["Guaritore", "Più punti vita guadagnati"],
+    executioner: ["Il boia", "Più avversari eliminati"],
+    punch: ["Colpo da KO", "Colpo singolo più potente"],
+    general: ["Il generale", "Più danni da comandante"],
+    speed: ["Fulmine", "Turno medio più breve"],
+    closecall: ["Per un soffio", "In piedi dopo aver toccato il minimo di punti vita"],
+    plague: ["Untore", "Più segnalini veleno assegnati"],
+    bag: ["Il bersaglio", "Più danni subiti"],
+  };
+  const names = values => new Intl.ListFormat("it").format(values);
+  const games = n => count(n, "partita", "partite");
+  const tracked = n => count(n, "partita con statistiche", "partite con statistiche");
+  const prizes = n => count(n, "premio", "premi");
+
   function profile(p) {
     const favorite = p.favorites[0];
     const tied = p.favorites.length > 1;
-    const decks = p.favorites.length === 2 ? p.favorites.map(d => d.name).join(" & ") : favorite.name;
+    const decks = p.favorites.length === 2 ? names(p.favorites.map(d => d.name)) : favorite.name;
     return {
-      tag: "Player spotlight", title: p.name, player: p, deck: favorite.name,
-      line: (tied ? "Joint most played" : "Most played") + " · " + decks + " in " + count(favorite.games, "game")
-        + (p.favorites.length === 2 ? " each" : ""),
-      facts: [[p.games, "Games"], [p.wins, "Wins"], [Math.round(p.wins / p.games * 100) + "%", "Win rate"]],
-      note: count(p.decks.size, "deck") + " played · " + p.topTwo + " top-two " + (p.topTwo === 1 ? "finish" : "finishes"),
+      tag: "Sotto i riflettori", title: p.name, player: p, deck: favorite.name, sound: "magia",
+      line: (tied ? "A pari merito" : "Mazzo preferito") + " · " + decks + " in " + games(favorite.games)
+        + (p.favorites.length === 2 ? " ciascuno" : ""),
+      facts: [[p.games, "Partite"], [p.wins, "Vittorie"], [Math.round(p.wins / p.games * 100) + "%", "% vittorie"]],
+      note: count(p.decks.size, "mazzo", "mazzi") + " · " + count(p.topTwo, "volta", "volte") + " nei primi due",
     };
   }
 
@@ -144,35 +161,47 @@
     const m = p.moment, stats = p.stats;
     const tag = p.name + "  /  ";
     if (m) {
-      const [value] = m.value.split(" ");
-      const amount = value.includes(":") ? value : value.replace(/\d+/, n => number(Number(n)));
+      const amount = m.id === "longest-turn" ? GameStats.clock(m.amount) :
+        (m.id === "most-healing" ? "+" : "") + number(m.amount);
       return {
-        tag: tag + "Table record", title: amount, player: p,
+        tag: tag + "Primato del tavolo", title: amount, player: p, sound: "premio",
         line: {
-          "biggest-hit": "Damage in a single hit. The biggest of the year.",
-          "longest-turn": "The longest turn of the year. Everyone else had time to plan.",
-          "most-healing": "Life gained in a single game.",
-          "most-kills": "Players eliminated in a single game.",
-          "most-damage": "Damage dealt in a single game.",
+          "biggest-hit": "Danni in un colpo solo. Il più potente dell’anno.",
+          "longest-turn": "Il turno più lungo dell’anno. Gli altri hanno avuto tempo per pensarci.",
+          "most-healing": "Punti vita guadagnati in una sola partita.",
+          "most-kills": "Avversari eliminati in una sola partita.",
+          "most-damage": "Danni inflitti in una sola partita.",
         }[m.id],
-        note: date(m.date) + " " + m.detail + " · " + count(year.tracked, "tracked game") + " at the table",
+        note: date(m.date) + " con " + m.deck + " · " + tracked(year.tracked),
       };
     }
     if (stats?.awardCount) {
       const { award, count: times } = stats.awards[0];
+      const [title, detail] = awards[award.id];
       return {
-        tag: tag + "Your awards", title: award.title, player: p,
-        line: award.note + " in " + count(times, "game") + ".",
-        note: count(stats.awardCount, "award") + " across " + count(stats.games, "tracked game"),
+        tag: tag + "I tuoi premi", title, player: p, sound: "premio",
+        line: detail + " in " + games(times) + ".",
+        note: prizes(stats.awardCount) + " in " + tracked(stats.games),
       };
     }
     if (p.bestStreak > 1) return {
-      tag: tag + "On a roll", title: p.bestStreak + " wins", player: p,
-      line: "Back to back. Your longest winning streak this year.",
+      tag: tag + "Inarrestabile", title: p.bestStreak + " vittorie", player: p, sound: "premio",
+      line: "Una dopo l’altra. La tua serie migliore dell’anno.",
     };
     return {
-      tag: tag + "Your opening hand", title: date(p.first.date), deck: p.first.deck, player: p,
-      line: "You brought " + p.first.deck + " to your first recorded game of " + year.year + ".",
+      tag: tag + "Mano iniziale", title: date(p.first.date), deck: p.first.deck, player: p,
+      line: "Hai iniziato il " + year.year + " con " + p.first.deck + ".",
+    };
+  }
+
+  function battle(p) {
+    const s = p.stats;
+    if (!s || !(s.damageDealt || s.lifeGained || s.eliminations)) return null;
+    return {
+      tag: p.name + "  /  In battaglia", title: number(s.damageDealt), icon: "sword",
+      line: "Danni inflitti in " + tracked(s.games) + ".",
+      facts: [[s.biggestHit, "Colpo massimo"], [s.lifeGained, "Vite guadagnate"], [s.eliminations, "Eliminazioni"]],
+      note: s.commanderDealt ? "Di cui " + number(s.commanderDealt) + " danni da comandante." : "",
     };
   }
 
@@ -180,57 +209,97 @@
     const tag = "MTG Wrapped  /  " + year.year;
     const slides = [{
       tag, player: p, title: p.name,
-      line: "Your year at the Commander table.",
-      note: "Swipe left or tap Next to begin.",
-    }, { ...profile(p), tag: "Your season" }];
+      line: "Il tuo anno al tavolo di Commander.",
+      note: "Scorri verso sinistra o tocca Avanti per iniziare.",
+    }, { ...profile(p), tag: "La tua stagione" }];
     if (p.shared > 1 && p.regulars.length <= 3) slides.push({
-      tag: "Your regular opponents", title: count(p.shared, "game"),
+      tag: "Avversari abituali", title: games(p.shared),
       group: year.players.filter(other => p.regulars.includes(other.name)),
-      line: "You shared the table most often with " + new Intl.ListFormat("en").format(p.regulars) + ".",
-      note: p.shared + " of your " + p.games + " games" + (p.regulars.length > 1 ? " with each" : " together"),
+      line: "Hai giocato più spesso con " + names(p.regulars) + ".",
+      note: p.shared + " partite su " + p.games + (p.regulars.length > 1 ? " con ciascuno" : " insieme"),
     });
     const stats = p.stats;
     if (stats?.turns && stats.playSeconds) slides.push({
-      tag: "On the clock", title: GameStats.clock(stats.playSeconds), icon: "clock",
-      line: "That’s how much time you spent taking " + count(stats.turns, "turn") + ".",
-      note: GameStats.clock(stats.avgTurnSeconds) + " per turn across " + count(stats.games, "tracked game"),
+      tag: "Il tempo vola", title: GameStats.clock(stats.playSeconds), icon: "clock",
+      line: "È il tempo che hai trascorso giocando " + count(stats.turns, "turno", "turni") + ".",
+      note: GameStats.clock(stats.avgTurnSeconds) + " a turno in " + tracked(stats.games),
     });
-    slides.push(highlight(p));
+    slides.push(battle(p), highlight(p));
     if (p.moment && stats?.awardCount) slides.push({
-      tag: "Your trophy case", title: count(stats.awardCount, "award"), icon: "trophy",
-      line: stats.awards.slice(0, 3).map(a => a.award.title + " ×" + a.count).join(" · "),
-      note: "Across " + count(stats.games, "tracked game"),
+      tag: "La tua bacheca", title: prizes(stats.awardCount), icon: "trophy", sound: "magia",
+      line: stats.awards.slice(0, 3).map(a => awards[a.award.id][0] + " ×" + a.count).join(" · "),
+      note: "Su " + tracked(stats.games),
     });
     slides.push(p.games === 1 ? {
-      tag, title: "Run it back?", group: year.players.filter(other => p.opponents.has(other.id)),
-      line: "Your opponents were " + new Intl.ListFormat("en").format(p.regulars) + ".",
+      tag, title: "Rivincita?", group: year.players.filter(other => p.opponents.has(other.id)),
+      line: "Al tavolo con te c’erano " + names(p.regulars) + ".",
     } : {
-      tag, title: "One more game?", player: p, deck: p.first.deck,
-      line: "You started with " + p.first.deck + " on " + date(p.first.date) + ". What’s next?",
-      note: p.bestStreak > 1 ? "Your best run this year was " + p.bestStreak + " wins in a row." : "",
+      tag, title: "Ancora una?", player: p, deck: p.first.deck,
+      line: "Il " + date(p.first.date) + " hai esordito con " + p.first.deck + ". Quale sarà il prossimo mazzo?",
+      note: p.bestStreak > 1 ? "La tua serie migliore è di " + p.bestStreak + " vittorie consecutive." : "",
     });
-    return slides;
+    return slides.filter(Boolean);
   }
 
   function stories(players) {
     const result = [{
-      tag: "MTG Wrapped  /  " + year.year, title: count(year.games, "game"),
-      line: count(year.players.length, "player") + " shuffled up with " + count(year.decks, "deck") + ".",
-      note: year.timed ? GameStats.clock(year.seconds) + " of play across " + count(year.timed, "timed game") : "",
+      tag: "MTG Wrapped  /  " + year.year, title: games(year.games), sound: "magia",
+      line: count(year.players.length, "giocatore", "giocatori") + " e " + count(year.decks, "mazzo", "mazzi") + " al tavolo.",
+      note: year.timed ? GameStats.clock(year.seconds) + " di gioco in " + count(year.timed, "partita cronometrata", "partite cronometrate") : "",
     }];
-    for (const player of players) result.push(profile(player), highlight(player));
+    for (const player of players) result.push(profile(player), battle(player), highlight(player));
     result.push({
-      tag: "MTG Wrapped  /  " + year.year, title: "One more game?",
-      line: "Thanks for bringing your decks to the table.", group: players,
+      tag: "MTG Wrapped  /  " + year.year, title: "Ancora una?",
+      line: "Grazie per tutte le partite di quest’anno. Ora tocca ai campioni!", group: players,
+      note: year.draws ? count(year.draws, "pareggio", "pareggi") + " in " + games(year.games) : "",
     });
-    return result;
+    return result.filter(Boolean);
   }
 
-  function showSlide(next) {
-    index = next;
-    const s = slides[index];
+  function hallPage(page) {
+    const slide = element("article", "honours");
+    const intro = element("div", "hall-intro");
+    const icon = element("span", "medal");
+    icon.innerHTML = GameStats.icon("trophy");
+    const basis = page.tracked ? tracked(year.tracked) : games(year.games)
+      + (page.mixed && year.tracked ? " · " + year.tracked + " con statistiche" : "");
+    intro.append(icon, element("div", "kicker", "Sala d’onore  /  " + year.year),
+      element("h2", "", page.title), element("p", "note", "Tutto il tavolo · " + basis));
+    const list = element("div", "honour-list");
+    for (const entry of page.entries) {
+      const row = element("div", "honour");
+      const faces = element("div", "faces");
+      faces.append(...entry.winners.slice(0, 3).map(p => portrait(p, "thumb")));
+      const info = element("div", "winners");
+      const label = element("span", "");
+      label.innerHTML = GameStats.icon(entry.icon);
+      label.append(entry.label);
+      info.append(label, element("strong", "", names(entry.winners.map(p => p.name))));
+      const score = element("b", "", entry.clock ? GameStats.clock(entry.value) : number(entry.value));
+      row.append(faces, info, score);
+      list.append(row);
+    }
+    slide.append(intro, list);
+    return slide;
+  }
+
+  function celebrate(slide) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const burst = element("div", "burst");
+    burst.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 36; i++) {
+      const piece = element("i", "");
+      piece.style.left = Math.random() * 100 + "%";
+      piece.style.animationDelay = Math.random() * .65 + "s";
+      piece.style.setProperty("--drift", (Math.random() - .5) * 32 + "cqw");
+      burst.append(piece);
+    }
+    slide.append(burst);
+    setTimeout(() => burst.remove(), 3000);
+  }
+
+  function storyPage(s) {
     const slide = element("article", "slide");
-    $("stage").dataset.color = index % 4;
     const art = element("div", "art");
     const pattern = element("div", "orbit");
     orbit(pattern);
@@ -260,19 +329,29 @@
       const facts = element("div", "facts");
       for (const [value, label] of s.facts) {
         const fact = element("div", "fact");
-        fact.append(element("strong", "", value), element("span", "", label));
+        fact.append(element("strong", "", number(value)), element("span", "", label));
         facts.append(fact);
       }
       copy.append(facts);
     }
     if (s.note) copy.append(element("p", "note", s.note));
     slide.append(copy, art);
+    return slide;
+  }
+
+  function showSlide(next) {
+    index = next;
+    const s = slides[index];
+    $("stage").dataset.color = s.hall ? "gold" : index % 4;
+    const slide = s.hall ? hallPage(s.hall) : storyPage(s);
     $("slides").replaceChildren(slide);
+    WrappedAudio.cue(s.sound || "carta");
+    if (s.sound === "premio") celebrate(slide);
     $("position").textContent = (index + 1) + " / " + slides.length;
     $("progress").style.setProperty("--progress", (index + 1) / slides.length * 100 + "%");
     $("prev").disabled = index === 0;
     const last = index === slides.length - 1;
-    $("next").textContent = last ? "Replay ↻" : "Next →";
+    $("next").textContent = last ? "Rivedi ↻" : "Avanti →";
     $("play").disabled = last;
     autoplay(!last && timer !== null);
     document.querySelector(".frame").scrollTop = 0;
@@ -281,7 +360,7 @@
   function autoplay(on) {
     clearTimeout(timer);
     timer = on ? setTimeout(() => showSlide(index + 1), 8000) : null;
-    $("play").textContent = on ? "Pause" : "Autoplay";
+    $("play").textContent = on ? "Pausa" : "Automatico";
   }
 
   function presenting(on, player) {
@@ -289,10 +368,15 @@
     $("setup").hidden = $("back").hidden = on;
     if (on) {
       slides = player ? personal(player) : stories(year.players.filter(p => selected.has(p.id)));
+      slides.push(...year.hall.map(hall => ({ hall, sound: "premio" })));
+      $("hall").hidden = !year.hall.length;
+      WrappedAudio.start(!player);
       showSlide(0);
       $("next").focus({ preventScroll: true });
     } else {
       autoplay(false);
+      $("hall").hidden = true;
+      WrappedAudio.close();
       delete $("stage").dataset.color;
       if (host) $("start").focus();
       else {
@@ -301,6 +385,11 @@
       }
     }
   }
+  $("hall").innerHTML = GameStats.icon("trophy");
+  for (const id of ["next", "prev", "play", "hall"]) {
+    $(id).addEventListener("click", WrappedAudio.unlock);
+  }
+  $("hall").onclick = () => showSlide(slides.length - year.hall.length);
   $("start").onclick = () => presenting(true);
   $("edit").onclick = () => presenting(false);
   $("next").onclick = () => showSlide((index + 1) % slides.length);
@@ -359,7 +448,7 @@
     history = archive.games;
     const years = [...new Set(history.map(g => g.date.slice(0, 4)))].sort().reverse();
     if (!years.length) {
-      $("message").textContent = "Record a game on the leaderboard to unlock MTG Wrapped.";
+      $("message").textContent = "Registra una partita per sbloccare MTG Wrapped.";
       return;
     }
     for (const value of years) $("year").add(new Option(value, value));
@@ -371,7 +460,7 @@
     if (!host && params.has("player")) {
       const p = year.players.find(p => p.id === key(params.get("player")));
       if (!p || (requestedYear && requestedYear !== year.year)) {
-        $("message").textContent = "That recap isn’t available. Choose a year and a player below.";
+        $("message").textContent = "Questo riepilogo non è disponibile. Scegli un anno e un giocatore.";
         return;
       }
       document.title = p.name + " · MTG Wrapped " + year.year;
@@ -379,6 +468,6 @@
     }
   }
   load().catch(() => {
-    $("message").textContent = "Couldn’t load the year. Check your connection and refresh.";
+    $("message").textContent = "Impossibile caricare le partite. Controlla la connessione e riprova.";
   });
 })();

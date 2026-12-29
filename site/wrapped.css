@@ -162,3 +162,93 @@ footer button { padding: .6em 1.2em; }
   @keyframes enter { from { opacity: 0; transform: translateY(3cqmin); } }
   @keyframes spin { to { transform: rotate(360deg); } }
 }
+.tools [aria-pressed=false] { position: relative; opacity: .65; border-style: dashed; }
+.tools [aria-pressed=false]::after {
+  content: ""; position: absolute; width: 76%; height: 2px; background: currentColor; transform: rotate(-45deg);
+}
+#stage[data-color="gold"] {
+  --gold: #ffda65;
+  color: var(--cream); background: radial-gradient(ellipse at 10% 12%, #403050, transparent 62%), #141125;
+}
+[data-color="gold"] #progress { background: #ffffff33; }
+[data-color="gold"] #progress::before, [data-color="gold"] #next {
+  background: var(--gold); color: var(--ink); border-color: var(--gold);
+}
+.honours { display: grid; grid-template-columns: 39% 58%; gap: 3%; align-items: center; margin: auto 0; }
+.hall-intro .kicker { color: var(--gold); }
+.hall-intro h2 { font-size: min(6.6cqw, 12cqh); margin: .2em 0; }
+.hall-intro .note { color: #d3cfe4; font-size: clamp(14px, 2.2cqmin, 26px); }
+.medal {
+  display: grid; place-items: center; width: 14cqmin; aspect-ratio: 1; background: var(--gold);
+  color: var(--ink); border-radius: 50%; outline: 2px solid var(--gold); outline-offset: .65cqmin;
+  margin: 1cqmin 1cqmin 4cqmin; transform: rotate(-10deg);
+}
+.medal svg { width: 66%; }
+.honour-list { display: grid; gap: 1.65cqmin; }
+.honour {
+  padding: 2.2cqmin; display: flex; align-items: center; gap: 2cqmin;
+  background: #302941; border-radius: 2cqmin; border: 1px solid #554763;
+}
+.honour:last-child { background: var(--gold); color: var(--ink); }
+.honour b { margin-left: auto; font-size: min(3.9cqw, 6cqh); letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+.faces { display: flex; }
+.faces .photo { width: 8cqmin; border: 2px solid var(--ink); }
+.faces .photo + .photo { margin-left: -3.2cqmin; }
+.winners { overflow-wrap: anywhere; }
+.winners span { display: block; font-size: clamp(14px, 2.2cqmin, 30px); font-weight: 600; }
+.winners svg { width: 1.1em; margin-right: .4em; vertical-align: -.16em; }
+.winners strong { font-size: clamp(18px, 3.8cqmin, 52px); line-height: 1.1; }
+.burst { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
+.burst i { position: absolute; top: -4%; width: 1cqmin; height: 2.2cqmin; background: #ffcf38; }
+.burst i:nth-child(3n) { background: #ff6757; }
+.burst i:nth-child(3n+1) { background: #a283ff; border-radius: 50%; }
+@container (aspect-ratio < 11/10) {
+  .honours { grid-template-columns: 100%; gap: 4cqmin; }
+  .hall-intro { text-align: center; }
+  .hall-intro h2 { font-size: min(10cqw, 7cqh); }
+  .medal { margin: 1cqmin auto 3cqmin; width: min(14cqw, 9cqh); }
+  .hall-intro .note { margin-top: 1cqmin; }
+  .honour { min-height: 10cqh; padding: 2.6cqmin; }
+  .honour b { font-size: 6cqmin; }
+  .faces .photo { width: 10cqmin; }
+  .facts { gap: 4cqw; }
+  .fact { min-width: 0; }
+  .fact span { display: block; }
+}
+@container (width < 560px) {
+  .tools { gap: 5px; }
+  .tools button { padding: .5em; min-width: 38px; min-height: 38px; }
+  .tools svg { width: 1.2em; }
+  .tools, header { flex-wrap: wrap; }
+  .copy h2.long { font-size: min(10cqw, 7cqh); }
+  .copy .kicker { letter-spacing: .09em; }
+  .line { font-size: min(5.5cqw, 3.5cqh); }
+  .note { font-size: 15px; }
+  .art { width: min(59cqw, 29cqh); }
+  .faces .photo + .photo { margin-left: -5.2cqmin; }
+  .winners span { font-size: 13px; }
+  .winners strong { font-size: 17px; }
+  .honour b { font-size: 5.7cqmin; }
+}
+@container (width < 370px) {
+  .tools { gap: 3px; }
+  .tools button { min-width: 34px; min-height: 34px; padding: .4em; }
+  footer button { font-size: 14px; padding: .5em; }
+  .medal { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .burst i { animation: confetti 2.2s ease-in both; }
+  .honour, .fact, .group .photo { animation: arrive .45s cubic-bezier(.18,.84,.22,1.08) both; }
+  :is(.honour,.fact,.group .photo):nth-child(2) { animation-delay: .16s; }
+  :is(.honour,.fact,.group .photo):nth-child(3) { animation-delay: .32s; }
+  :is(.honour,.group .photo):nth-child(4) { animation-delay: .48s; }
+  .honour:last-child { animation-delay: .8s; }
+  .medal, .year-mark { animation: stamp .55s ease-out both; }
+  .with-deck .photo:first-of-type { animation: deal .75s cubic-bezier(.2,.8,.25,1.1) both; }
+  .badge { animation: float 3s ease-in-out infinite; }
+  @keyframes confetti { to { transform: translate(var(--drift), 110cqh) rotate(680deg) rotateY(540deg); } }
+  @keyframes arrive { from { opacity: 0; transform: translateY(3cqmin) scale(.95); } }
+  @keyframes stamp { from { opacity: 0; transform: scale(1.7) rotate(18deg); } }
+  @keyframes deal { from { opacity: 0; transform: translateX(6cqmin) rotateY(88deg) rotate(-12deg); } }
+  @keyframes float { 50% { transform: translateY(-2cqmin) rotate(6deg); } }
+}

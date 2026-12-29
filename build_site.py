@@ -37,7 +37,8 @@ OUT_DIR = BASE_DIR / "_site"
 
 # click.mp3 is the life tracker's own button click (sound/click.mp3), for the site's buttons.
 PAGE_FILES = ("index.html", "site.css", "site.js", "click.mp3", "grimoire-leather.webp", "grimoire-paper.webp",
-              "wrapped.html", "wrapped.css", "wrapped-data.js", "wrapped.js")
+              "wrapped.html", "wrapped.css", "wrapped-data.js", "wrapped-audio.js", "wrapped.js",
+              "wrapped-ancora-una.mp3", "wrapped-carta.mp3", "wrapped-magia.mp3", "wrapped-premio.mp3")
 # Files the site shares with the table, published under the name on the left:
 # the card animations the deck pages draw over each commander card, and the
 # awards and records the game statistics are shown with.
@@ -48,7 +49,7 @@ SHARED_PAGE_FILES = {"commander-fx.js": "js/commander-fx.js", "game-stats.js": "
 # stylesheet under new markup.
 VERSIONED_FILES = {
     "index.html": ("site.css", "site.js", "commander-fx.js", "game-stats.js"),
-    "wrapped.html": ("wrapped.css", "wrapped-data.js", "wrapped.js", "game-stats.js"),
+    "wrapped.html": ("wrapped.css", "wrapped-data.js", "wrapped-audio.js", "wrapped.js", "game-stats.js"),
 }
 # The life tracker, published at tracker/ so it can be opened from a phone
 # anywhere: the table's own page (index.html) with no server behind it. Its
