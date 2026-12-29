@@ -36,16 +36,20 @@ MANA_SOUND_DIR = BASE_DIR / "sound" / "Mana"
 OUT_DIR = BASE_DIR / "_site"
 
 # click.mp3 is the life tracker's own button click (sound/click.mp3), for the site's buttons.
-PAGE_FILES = ("index.html", "site.css", "site.js", "click.mp3", "grimoire-leather.webp", "grimoire-paper.webp")
+PAGE_FILES = ("index.html", "site.css", "site.js", "click.mp3", "grimoire-leather.webp", "grimoire-paper.webp",
+              "wrapped.html", "wrapped.css", "wrapped-data.js", "wrapped.js")
 # Files the site shares with the table, published under the name on the left:
 # the card animations the deck pages draw over each commander card, and the
 # awards and records the game statistics are shown with.
 SHARED_PAGE_FILES = {"commander-fx.js": "js/commander-fx.js", "game-stats.js": "js/game-stats.js"}
-# index.html's own stylesheet and script. Pages caches every file for ten
+# Each page's stylesheets and scripts. Pages caches every file for ten
 # minutes and a browser reloading the page asks again only for the page itself,
 # so each gets a ?v= of its contents: a new deploy is a new URL, never a stale
 # stylesheet under new markup.
-VERSIONED_FILES = ("site.css", "site.js", "commander-fx.js", "game-stats.js")
+VERSIONED_FILES = {
+    "index.html": ("site.css", "site.js", "commander-fx.js", "game-stats.js"),
+    "wrapped.html": ("wrapped.css", "wrapped-data.js", "wrapped.js", "game-stats.js"),
+}
 # The life tracker, published at tracker/ so it can be opened from a phone
 # anywhere: the table's own page (index.html) with no server behind it. Its
 # files keep their repository paths, which the page refers to relatively.
@@ -161,18 +165,19 @@ def publish_roster():
 
 
 def publish_page():
-    """Copy the page's files, pointing index.html at this build's stylesheet and script."""
+    """Copy both pages, pointing each at this build's stylesheets and scripts."""
     for name in PAGE_FILES:
         shutil.copy2(SITE_DIR / name, OUT_DIR / name)
     for name, source in SHARED_PAGE_FILES.items():
         shutil.copy2(BASE_DIR / source, OUT_DIR / name)
-    page = (OUT_DIR / "index.html").read_text(encoding="utf-8")
-    for name in VERSIONED_FILES:
-        version = hashlib.sha256((OUT_DIR / name).read_bytes()).hexdigest()[:10]
-        page, count = re.subn(rf'(href|src)="{re.escape(name)}"', rf'\1="{name}?v={version}"', page)
-        if count != 1:
-            raise SystemExit(f"site/index.html: expected one reference to {name}, found {count}")
-    (OUT_DIR / "index.html").write_text(page, encoding="utf-8")
+    for filename, assets in VERSIONED_FILES.items():
+        page = (OUT_DIR / filename).read_text(encoding="utf-8")
+        for name in assets:
+            version = hashlib.sha256((OUT_DIR / name).read_bytes()).hexdigest()[:10]
+            page, count = re.subn(rf'(href|src)="{re.escape(name)}"', rf'\1="{name}?v={version}"', page)
+            if count != 1:
+                raise SystemExit(f"site/{filename}: expected one reference to {name}, found {count}")
+        (OUT_DIR / filename).write_text(page, encoding="utf-8")
 
 
 def deck_key(name):

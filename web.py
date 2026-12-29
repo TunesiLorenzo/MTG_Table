@@ -22,6 +22,7 @@ import sys
 import threading
 from concurrent.futures import TimeoutError as FutureTimeoutError
 from datetime import datetime
+from html import escape
 from pathlib import Path
 import time
 import urllib.error
@@ -1271,6 +1272,15 @@ def lights():
 @app.get("/leaderboard")
 def leaderboard():
     return render_template("leaderboard.html")
+
+
+@app.get("/wrapped")
+def wrapped():
+    """The host starts the table show here. The static page defaults to individual recaps."""
+    page = (SITE_DIR / "wrapped.html").read_text(encoding="utf-8")
+    seats = escape(json.dumps([p["name"] for p in table_state["players"]]))
+    return page.replace("<head>", f'<head><base href="/public/" data-seats="{seats}">').replace(
+        'href="./" id="back"', 'href="/leaderboard" id="back"')
 
 
 @app.get("/leaderboard/entry")

@@ -59,6 +59,25 @@ advertisement off.
 
 ---
 
+## MTG Wrapped (`/wrapped`)
+
+Open **MTG Wrapped** from the life tracker's hub or the local leaderboard.
+Choose a year, adjust the preselected table seats to match who's here, then
+choose **Start Wrapped**. Use the arrows, swipe or switch on **Autoplay**.
+The opening slide covers the whole table, then only the selected players
+get spotlights. **Players** brings back the same selection.
+
+For absent players, choose **Individual links** and tap a name. The players
+left out of the show come first. **Preview on this server** opens their
+phone recap locally. The copied URL points to the public GitHub Pages site,
+so publish the site and results before sending links. Anyone with a link can
+view the recap and browse the other players. The guest list stays local.
+
+Each story uses the player's full calendar year of dated results, including
+borrowed decks. Draws count as games and give no wins. Undated historical
+wins are excluded. Timing, awards and records show how many games were
+tracked. Reload after saving the last game to include it.
+
 # The leaderboard (`/leaderboard`)
 
 Record one completed four-player game by choosing its date and entering each

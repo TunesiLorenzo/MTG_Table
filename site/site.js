@@ -608,6 +608,7 @@ function playerView(name) {
   const borrowed = decks.filter((deck) => isBorrowed(player, deck.name));
   const deckGrid = (list) => `<div class="deck-grid">${list.map((deck) => deckCard(deck, deckInfo(deck.name).commander || (deck.games ? `Avg. finish ${average(deck)}` : "New deck"))).join("")}</div>`;
   const portrait = playerInfo(player.name).portrait;
+  const wrappedYear = player.results.map(entry => entry.game.date.slice(0, 4)).sort().pop();
   document.title = `${player.name} · MTG Leaderboard`;
   return `
     ${pageNav("player", player.name)}
@@ -617,7 +618,8 @@ function playerView(name) {
       ${slides.length > 1 ? `<span class="hero-wipe" aria-hidden="true"></span><span class="hero-showing">${escapeHtml(slides[0].label)}</span>` : ""}
       <span class="hero-portrait">${portrait ? `<a class="zoomable" href="${escapeHtml(portrait.full)}" data-zoom="${escapeHtml(portrait.full)}" data-zoom-alt="${escapeHtml(player.name)}" aria-label="Enlarge ${escapeHtml(player.name)}'s photo">${avatar(player.name, "avatar-large")}</a>` : avatar(player.name, "avatar-large")}${loyalty(player.wins, "Total wins", "loyalty-large")}</span>
       <div><span class="eyebrow">PLAYER · #${position} IN THE STANDINGS</span><h1>${escapeHtml(player.name)}</h1>
-      <p>${plural(player.games, "recorded game")} with ${plural(playedDecks(player), "deck")}${player.historicalWins ? `, plus ${plural(player.historicalWins, "win")} from before games were recorded` : ""}.</p></div>
+      <p>${plural(player.games, "recorded game")} with ${plural(playedDecks(player), "deck")}${player.historicalWins ? `, plus ${plural(player.historicalWins, "win")} from before games were recorded` : ""}.</p>
+      ${wrappedYear ? `<p><a href="wrapped.html?year=${encodeURIComponent(wrappedYear)}&amp;player=${encodeURIComponent(player.name)}">View MTG Wrapped &rarr;</a></p>` : ""}</div>
     </section>
     ${tiles([
       ["TOTAL WINS", player.wins, player.historicalWins ? `${player.detailedWins} recorded · ${player.historicalWins} historical` : "all from recorded games"],
