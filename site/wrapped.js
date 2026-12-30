@@ -169,11 +169,11 @@
   }
 
   function deckPodium(p) {
-    return { podium: { title: "Il tuo podio dei mazzi", tag: p.name + " / Hall of fame", entries: [...p.decks.values()], kind: "deck" }, sound: "premio" };
+    return { podium: { title: "Il tuo podio dei mazzi", tag: p.name + " / Sala d’onore", entries: [...p.decks.values()], kind: "deck" }, sound: "premio" };
   }
 
   function playerPodium() {
-    return { podium: { title: "I planeswalker dell?anno", tag: "Classifica globale / " + year.year, entries: year.players, kind: "player" }, sound: "premio" };
+    return { podium: { title: "I planeswalker dell’anno", tag: "Classifica globale / " + year.year, entries: year.players, kind: "player" }, sound: "premio" };
   }
 
   function highlight(p) {
@@ -307,13 +307,13 @@
   function podiumPage(podium) {
     const slide = element("article", "podium-page");
     slide.append(element("div", "kicker", podium.tag), element("h2", "", podium.title),
-      element("p", "podium-caption", "Classifica per vittorie ? pari merito condivisi"));
+      element("p", "podium-caption", "Classifica per vittorie · Stesso posto a pari merito"));
     const sorted = podium.entries.slice().sort((a, b) => b.wins - a.wins || a.name.localeCompare(b.name, "it"));
     const scores = [...new Set(sorted.map(entry => entry.wins))].slice(0, 3);
     const grid = element("div", "podium-grid");
     scores.forEach((score, i) => {
       const step = element("div", "podium-step rank-" + (i + 1));
-      step.append(element("div", "podium-rank", ["??", "??", "??"][i]));
+      step.append(element("div", "podium-rank", (i + 1) + "°"));
       for (const entry of sorted.filter(item => item.wins === score)) {
         const card = element("div", "podium-entry");
         const art = podium.kind === "deck" ? decks.get(key(entry.name))?.art : null;
@@ -343,6 +343,28 @@
     setTimeout(() => burst.remove(), 3000);
   }
 
+  function deckAward(wins) {
+    const award = element("div", wins ? "victory-medal" : "wooden-cup");
+    award.setAttribute("role", "img");
+    award.setAttribute("aria-label", wins ? "Medaglia d’oro" : "Coppa di legno");
+    award.innerHTML = wins
+      ? `<svg viewBox="0 0 64 72" aria-hidden="true" stroke="#291935" stroke-width="2.5" stroke-linejoin="round">
+           <path fill="#ff6556" d="M7 3h16l14 26-14 7z"/>
+           <path fill="#a38bff" d="M57 3H41L27 29l14 7z"/>
+           <circle cx="32" cy="45" r="24" fill="#ffce39"/>
+           <circle cx="32" cy="45" r="19" fill="#ffe989" stroke="#ce811b"/>
+           <path fill="#ffb721" d="m32 30 4.5 9.5 10.5 1.4-7.6 7.3 1.8 10.4L32 53.7l-9.2 4.9 1.8-10.4-7.6-7.3 10.5-1.4z"/>
+         </svg>`
+      : `<svg viewBox="0 0 64 64" aria-hidden="true" stroke="#40230f" stroke-width="3" stroke-linejoin="round">
+           <path fill="#c5864d" d="M15 10H3q0 22 17 22v-6Q10 26 10 16h6zm34 0h12q0 22-17 22v-6q10 0 10-10h-6z"/>
+           <path fill="#df9f60" d="M13 6h38q0 30-15 33v10h9l5 9H14l5-9h9V39Q13 36 13 6Z"/>
+           <path fill="none" stroke="#9c5e33" d="M22 8q0 21 7 28M42 8q0 21-7 28M32 8v28"/>
+           <path fill="#f3c88a" d="M12 5h40v7H12zm2 48h36v7H14z"/>
+         </svg>`;
+    if (!wins) award.append(element("span", "", "COPPA DI LEGNO"));
+    return award;
+  }
+
   function storyPage(s) {
     const slide = element("article", "slide");
     const art = element("div", "art");
@@ -364,12 +386,14 @@
         art.append(photo(s.deck, deck.art.full, deck.art_focus));
         art.classList.add("with-deck");
       }
+      if (s.deckReveal) art.append(deckAward(s.wins));
       art.append(portrait(s.player));
     } else {
       art.append(element("span", "year-mark", year.year));
     }
     const copy = element("div", "copy");
-    copy.append(element("div", "kicker", s.tag), element("h2", s.title.length > 9 ? "long" : "", s.title),
+    const longTitle = s.title.length > (s.deckReveal ? 7 : 9);
+    copy.append(element("div", "kicker", s.tag), element("h2", longTitle ? "long" : "", s.title),
       element("p", "line", s.line));
     if (s.facts) {
       const facts = element("div", "facts");
@@ -381,12 +405,6 @@
       copy.append(facts);
     }
     if (s.note) copy.append(element("p", "note", s.note));
-    if (s.deckReveal) {
-      const award = element("div", s.wins ? "victory-medal" : "wooden-cup", s.wins ? "??" : "??");
-      award.setAttribute("aria-label", s.wins ? "Medaglia d?oro" : "Coppa di legno");
-      if (!s.wins) award.append(element("span", "", "COPPA DI LEGNO"));
-      art.append(award);
-    }
     slide.append(copy, art);
     return slide;
   }
