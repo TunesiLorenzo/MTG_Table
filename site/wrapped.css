@@ -252,3 +252,37 @@ footer button { padding: .6em 1.2em; }
   @keyframes deal { from { opacity: 0; transform: translateX(6cqmin) rotateY(88deg) rotate(-12deg); } }
   @keyframes float { 50% { transform: translateY(-2cqmin) rotate(6deg); } }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .deck-reveal .with-deck .photo:first-of-type { animation: deck-deal .9s cubic-bezier(.2,.8,.25,1.1) both; }
+  .deck-reveal .with-deck .photo:last-child { animation: arrive .55s .3s ease-out both; }
+  .slide, .honours { animation: page-in .4s ease-out both; }
+  @keyframes deck-deal { from { opacity: 0; transform: translateY(8cqmin) scale(.7) rotateY(90deg) rotate(-18deg); } }
+  @keyframes page-in { from { opacity: 0; transform: translateY(2cqmin); } }
+}
+
+/* A little Commander-table ceremony for the annual rankings. */
+.victory-medal, .wooden-cup { position: absolute; z-index: 2; right: 0; top: 0; font-size: min(12cqw, 16cqh); filter: drop-shadow(0 .15em .1em #17142a88); }
+.wooden-cup { color: #825127; filter: sepia(1) saturate(1.7) drop-shadow(0 .15em .1em #17142a88); text-align: center; }
+.wooden-cup span { display: block; font-size: .12em; font-weight: 900; color: #40230f; background: #e5bd7b; border-radius: .3em; padding: .3em; }
+.podium-page { margin: auto 0; text-align: center; }
+.podium-page .kicker { color: var(--gold); }
+.podium-page h2 { font-size: min(6cqw, 9cqh); margin: .15em 0; }
+.podium-caption { margin: .3em 0 2cqmin; color: #d3cfe4; font-weight: 600; }
+.podium-grid { display: flex; justify-content: center; align-items: stretch; gap: 1.5cqmin; }
+.podium-step { flex: 1; min-width: 0; padding: 1.5cqmin; border-radius: 2cqmin; background: #302941; border: 2px solid #6b5b69; }
+.podium-step.rank-1 { background: #665022; border-color: var(--gold); }
+.podium-rank { font-size: 4cqmin; }
+.podium-entry { display: inline-flex; flex-direction: column; align-items: center; vertical-align: top; gap: .6cqmin; margin: .5cqmin; max-width: 100%; overflow-wrap: anywhere; font-size: clamp(14px, 2.4cqmin, 30px); }
+.podium-entry .photo { width: min(9cqw, 13cqh); border: 2px solid var(--gold); }
+.podium-score { display: block; font-weight: 800; color: var(--gold); margin-top: 1cqmin; }
+.podium-page::after { content: "?   ??   ?   ??   ??"; display: block; margin-top: 2cqmin; letter-spacing: .3em; opacity: .8; }
+@container (aspect-ratio < 11/10) { .podium-page h2 { font-size: min(10cqw, 7cqh); } .podium-entry .photo { width: min(17cqw, 9cqh); } .podium-grid { gap: 1cqw; } .podium-step { padding: 1cqw; } }
+@media (prefers-reduced-motion: no-preference) {
+  .victory-medal { animation: medal-across 1.4s cubic-bezier(.2,.8,.2,1) both; }
+  .wooden-cup { animation: stamp .6s ease-out both; }
+  .podium-step { animation: arrive .6s ease-out both; }
+  .podium-step:nth-child(2) { animation-delay: .2s; }
+  .podium-step:nth-child(3) { animation-delay: .4s; }
+  @keyframes medal-across { from { opacity: 0; transform: translateX(-45cqw) rotate(-240deg) scale(.5); } to { opacity: 1; transform: translateX(0) rotate(0) scale(1); } }
+}

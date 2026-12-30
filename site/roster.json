@@ -31,7 +31,8 @@
       "decks": [
         "Raffine",
         "Lumra",
-        "Ur-Dragon"
+        "Ur-Dragon",
+        "Zhulodok - Milli"
       ]
     },
     "Dadda": {
@@ -242,21 +243,6 @@
           "area": "card"
         }
       ]
-    },
-    "Zhulodok": {
-      "commander": "Zhulodok, Void Gorger",
-      "owner": "Coach",
-      "colors": "C",
-      "card_colors": "C",
-      "type_line": "Legendary Creature \u2014 Eldrazi",
-      "art": "Backgrounds/Players/Zulhodok.png",
-      "art_focus": "52.6% 0.4%",
-      "cards": [
-        "Backgrounds/Commander/Zhulodok.jpg"
-      ],
-      "sound": "Lovecraft Growl.mp3",
-      "volume": 62,
-      "discontinued": true
     },
     "Vaevictis": {
       "commander": "Vaevictis asmadi, the Dire",
@@ -483,6 +469,36 @@
           "area": "card"
         }
       ]
+    },
+    "Zhulodok - Coach": {
+      "commander": "Zhulodok, Void Gorger",
+      "owner": "Coach",
+      "colors": "C",
+      "card_colors": "C",
+      "type_line": "Legendary Creature \u2014 Eldrazi",
+      "art": "Backgrounds/Players/Zulhodok.png",
+      "art_focus": "52.6% 0.4%",
+      "cards": [
+        "Backgrounds/Commander/Zhulodok.jpg"
+      ],
+      "sound": "Lovecraft Growl.mp3",
+      "volume": 62,
+      "discontinued": true
+    },
+    "Zhulodok - Milli": {
+      "commander": "Zhulodok, Void Gorger",
+      "owner": "Milli",
+      "colors": "C",
+      "card_colors": "C",
+      "type_line": "Legendary Creature \u2014 Eldrazi",
+      "theme": "eldrazi",
+      "art": "Backgrounds/Players/Zhulodok-Milli.png",
+      "art_focus": "52% 8.1%",
+      "cards": [
+        "Backgrounds/Commander/Zhulodok.jpg"
+      ],
+      "sound": "Lovecraft Growl.mp3",
+      "volume": 92
     }
   }
 }

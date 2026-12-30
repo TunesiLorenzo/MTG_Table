@@ -14,14 +14,14 @@ const WrappedAudio = (() => {
     }
   }
 
-  async function play(channel, name, loop = false) {
+  async function play(channel, name, loop = false, volume = 0.58) {
     if (!active || !context || !channel.enabled || document.hidden) return;
     if (loop && channel.source) return;
     stop(channel);
     const request = channel.request;
     try {
       if (!buffers.has(name)) {
-        const decoded = fetch("wrapped-" + name + ".mp3")
+        const decoded = fetch(name)
           .then(r => r.arrayBuffer()).then(bytes => context.decodeAudioData(bytes));
         buffers.set(name, decoded);
       }
@@ -32,7 +32,7 @@ const WrappedAudio = (() => {
       source.buffer = buffer;
       source.loop = loop;
       const gain = context.createGain();
-      gain.gain.value = loop ? 0.32 : 0.58;
+      gain.gain.value = loop ? 0.32 : volume;
       source.connect(gain).connect(context.destination);
       source.start();
       channel.source = source;
@@ -47,7 +47,7 @@ const WrappedAudio = (() => {
     try {
       context ||= new Context();
       if (context.state !== "running") context.resume().catch(() => {});
-      play(channels.music, "ancora-una", true);
+      play(channels.music, "wrapped-ancora-una.mp3", true);
     } catch { /* La presentazione funziona anche senza audio. */ }
   }
 
@@ -65,7 +65,7 @@ const WrappedAudio = (() => {
       if (!channel.enabled) stop(channel);
       else {
         unlock();
-        if (id === "effects") play(channel, "carta");
+        if (id === "effects") play(channel, "wrapped-carta.mp3");
       }
     };
   }
@@ -79,7 +79,10 @@ const WrappedAudio = (() => {
   return {
     start(gesture) { active = true; if (gesture) unlock(); },
     unlock,
-    cue(name) { play(channels.effects, name); },
+    cue(name, deckSound, volume) {
+      const level = Number.isFinite(Number(volume)) && Number(volume) > 0 ? Math.min(Number(volume), 100) / 100 : 0.8;
+      play(channels.effects, deckSound || "wrapped-" + name + ".mp3", false, deckSound ? level : 0.58);
+    },
     close() {
       active = false;
       stop(channels.music);

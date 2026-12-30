@@ -157,6 +157,25 @@
     };
   }
 
+  function deckStories(p) {
+    return [...p.decks.values()]
+      .sort((a, b) => b.games - a.games || b.wins - a.wins || a.name.localeCompare(b.name, "it"))
+      .map(d => ({
+        tag: p.name + "  /  Mazzi giocati", title: d.name, player: p, deck: d.name,
+        deckReveal: true, wins: d.wins, sound: d.wins ? "premio" : "carta",
+        line: games(d.games) + " al tavolo con questo mazzo.",
+        note: count(d.wins, "vittoria", "vittorie"),
+      }));
+  }
+
+  function deckPodium(p) {
+    return { podium: { title: "Il tuo podio dei mazzi", tag: p.name + " / Hall of fame", entries: [...p.decks.values()], kind: "deck" }, sound: "premio" };
+  }
+
+  function playerPodium() {
+    return { podium: { title: "I planeswalker dell?anno", tag: "Classifica globale / " + year.year, entries: year.players, kind: "player" }, sound: "premio" };
+  }
+
   function highlight(p) {
     const m = p.moment, stats = p.stats;
     const tag = p.name + "  /  ";
@@ -212,6 +231,7 @@
       line: "Il tuo anno al tavolo di Commander.",
       note: "Scorri verso sinistra o tocca Avanti per iniziare.",
     }, { ...profile(p), tag: "La tua stagione" }];
+    slides.push(...deckStories(p));
     if (p.shared > 1 && p.regulars.length <= 3) slides.push({
       tag: "Avversari abituali", title: games(p.shared),
       group: year.players.filter(other => p.regulars.includes(other.name)),
@@ -238,6 +258,7 @@
       line: "Il " + date(p.first.date) + " hai esordito con " + p.first.deck + ". Quale sarà il prossimo mazzo?",
       note: p.bestStreak > 1 ? "La tua serie migliore è di " + p.bestStreak + " vittorie consecutive." : "",
     });
+    slides.push(deckPodium(p));
     return slides.filter(Boolean);
   }
 
@@ -247,7 +268,7 @@
       line: count(year.players.length, "giocatore", "giocatori") + " e " + count(year.decks, "mazzo", "mazzi") + " al tavolo.",
       note: year.timed ? GameStats.clock(year.seconds) + " di gioco in " + count(year.timed, "partita cronometrata", "partite cronometrate") : "",
     }];
-    for (const player of players) result.push(profile(player), battle(player), highlight(player));
+    for (const player of players) result.push(profile(player), ...deckStories(player), battle(player), highlight(player), deckPodium(player));
     result.push({
       tag: "MTG Wrapped  /  " + year.year, title: "Ancora una?",
       line: "Grazie per tutte le partite di quest’anno. Ora tocca ai campioni!", group: players,
@@ -283,6 +304,30 @@
     return slide;
   }
 
+  function podiumPage(podium) {
+    const slide = element("article", "podium-page");
+    slide.append(element("div", "kicker", podium.tag), element("h2", "", podium.title),
+      element("p", "podium-caption", "Classifica per vittorie ? pari merito condivisi"));
+    const sorted = podium.entries.slice().sort((a, b) => b.wins - a.wins || a.name.localeCompare(b.name, "it"));
+    const scores = [...new Set(sorted.map(entry => entry.wins))].slice(0, 3);
+    const grid = element("div", "podium-grid");
+    scores.forEach((score, i) => {
+      const step = element("div", "podium-step rank-" + (i + 1));
+      step.append(element("div", "podium-rank", ["??", "??", "??"][i]));
+      for (const entry of sorted.filter(item => item.wins === score)) {
+        const card = element("div", "podium-entry");
+        const art = podium.kind === "deck" ? decks.get(key(entry.name))?.art : null;
+        card.append(podium.kind === "deck" ? photo(entry.name, art?.thumb || art?.full, decks.get(key(entry.name))?.art_focus) : portrait(entry, "thumb"),
+          element("strong", "", entry.name));
+        step.append(card);
+      }
+      step.append(element("span", "podium-score", count(score, "vittoria", "vittorie")));
+      grid.append(step);
+    });
+    slide.append(grid);
+    return slide;
+  }
+
   function celebrate(slide) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const burst = element("div", "burst");
@@ -301,6 +346,7 @@
   function storyPage(s) {
     const slide = element("article", "slide");
     const art = element("div", "art");
+    if (s.deckReveal) slide.classList.add("deck-reveal");
     const pattern = element("div", "orbit");
     orbit(pattern);
     art.append(pattern);
@@ -335,6 +381,12 @@
       copy.append(facts);
     }
     if (s.note) copy.append(element("p", "note", s.note));
+    if (s.deckReveal) {
+      const award = element("div", s.wins ? "victory-medal" : "wooden-cup", s.wins ? "??" : "??");
+      award.setAttribute("aria-label", s.wins ? "Medaglia d?oro" : "Coppa di legno");
+      if (!s.wins) award.append(element("span", "", "COPPA DI LEGNO"));
+      art.append(award);
+    }
     slide.append(copy, art);
     return slide;
   }
@@ -342,10 +394,11 @@
   function showSlide(next) {
     index = next;
     const s = slides[index];
-    $("stage").dataset.color = s.hall ? "gold" : index % 4;
-    const slide = s.hall ? hallPage(s.hall) : storyPage(s);
+    $("stage").dataset.color = s.hall || s.podium ? "gold" : index % 4;
+    const slide = s.hall ? hallPage(s.hall) : s.podium ? podiumPage(s.podium) : storyPage(s);
     $("slides").replaceChildren(slide);
-    WrappedAudio.cue(s.sound || "carta");
+    const deck = s.deckReveal && decks.get(key(s.deck));
+    WrappedAudio.cue(s.sound || "carta", s.wins === 0 ? null : deck?.sound, deck?.volume);
     if (s.sound === "premio") celebrate(slide);
     $("position").textContent = (index + 1) + " / " + slides.length;
     $("progress").style.setProperty("--progress", (index + 1) / slides.length * 100 + "%");
@@ -368,7 +421,7 @@
     $("setup").hidden = $("back").hidden = on;
     if (on) {
       slides = player ? personal(player) : stories(year.players.filter(p => selected.has(p.id)));
-      slides.push(...year.hall.map(hall => ({ hall, sound: "premio" })));
+      slides.push(...year.hall.map(hall => ({ hall, sound: "premio" })), playerPodium());
       $("hall").hidden = !year.hall.length;
       WrappedAudio.start(!player);
       showSlide(0);
@@ -389,7 +442,7 @@
   for (const id of ["next", "prev", "play", "hall"]) {
     $(id).addEventListener("click", WrappedAudio.unlock);
   }
-  $("hall").onclick = () => showSlide(slides.length - year.hall.length);
+  $("hall").onclick = () => showSlide(slides.length - year.hall.length - 1);
   $("start").onclick = () => presenting(true);
   $("edit").onclick = () => presenting(false);
   $("next").onclick = () => showSlide((index + 1) % slides.length);
