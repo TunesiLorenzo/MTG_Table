@@ -1,0 +1,75 @@
+{
+  "name": "Milli",
+  "hue": 310,
+  "saturation": 100,
+  "brightness": 80,
+  "announcer_sound": "Milli_Zhulodock.mp3",
+  "commander_sound": "Lovecraft Growl.mp3",
+  "second_commander_sound": "",
+  "commander_name": "Zhulodok",
+  "second_commander_name": "",
+  "two_commanders": false,
+  "background_brightness": 100,
+  "commander_brightness": 70,
+  "deck": "Zhulodok - Milli",
+  "background_focus": "",
+  "background_zoom": 1.0,
+  "background_image": "",
+  "commander_image": "Backgrounds/Commander/Zhulodok.jpg",
+  "second_commander_image": "",
+  "commander_fx": {
+    "effect": "foil",
+    "focus": "",
+    "glow": "",
+    "area": "art"
+  },
+  "second_commander_fx": {
+    "effect": "foil",
+    "focus": "",
+    "glow": "",
+    "area": "art"
+  },
+  "lights": {
+    "top_left": {
+      "enabled": true,
+      "mode": "color",
+      "hue": 281,
+      "saturation": 100,
+      "brightness": 100,
+      "temperature": 2700,
+      "effect": "breathe",
+      "effect_seconds": 2.3
+    },
+    "center": {
+      "enabled": true,
+      "mode": "color",
+      "hue": 185,
+      "saturation": 20,
+      "brightness": 100,
+      "temperature": 6500,
+      "effect": "none",
+      "effect_seconds": 2.0
+    },
+    "bottom_right": {
+      "enabled": true,
+      "mode": "color",
+      "hue": 281,
+      "saturation": 100,
+      "brightness": 100,
+      "temperature": 6450,
+      "effect": "breathe",
+      "effect_seconds": 3.9
+    },
+    "strip": {
+      "enabled": true,
+      "mode": "color",
+      "hue": 267,
+      "saturation": 100,
+      "brightness": 100,
+      "temperature": 2850,
+      "effect": "pulse",
+      "effect_seconds": 5.5
+    }
+  },
+  "saved_at": "2026-12-30T19:35:14"
+}

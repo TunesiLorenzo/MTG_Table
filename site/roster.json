@@ -498,7 +498,15 @@
         "Backgrounds/Commander/Zhulodok.jpg"
       ],
       "sound": "Lovecraft Growl.mp3",
-      "volume": 92
+      "volume": 92,
+      "card_fx": [
+        {
+          "effect": "foil",
+          "focus": "",
+          "glow": "",
+          "area": "art"
+        }
+      ]
     }
   }
 }
